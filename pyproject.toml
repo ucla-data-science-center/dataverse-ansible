@@ -26,6 +26,7 @@ markers = [
     "slow: tests that take longer to run",
 ]
 timeout = 60
+addopts = "--tb=short"
 filterwarnings = [
     "ignore::DeprecationWarning",
 ]

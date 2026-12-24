@@ -22,6 +22,11 @@ import pytest
 import requests
 
 
+def _err(response):
+    """Format concise HTTP status + body snippet for assertion failures."""
+    return f"HTTP {response.status_code}: {response.text[:300]}"
+
+
 class TestAPIHealth:
     """Tests for API health and basic endpoints."""
 
@@ -30,7 +35,7 @@ class TestAPIHealth:
     def test_api_version(self, api_session, dataverse_url):
         """Verify /api/info/version returns correct version."""
         response = api_session.get(f"{dataverse_url}/api/info/version")
-        assert response.status_code == 200, f"Expected 200, got {response.status_code}"
+        assert response.status_code == 200, _err(response)
 
         data = response.json()
         assert data.get("status") == "OK"
@@ -44,7 +49,7 @@ class TestAPIHealth:
     def test_api_server_info(self, api_session, dataverse_url):
         """Verify /api/info/server returns server info."""
         response = api_session.get(f"{dataverse_url}/api/info/server")
-        assert response.status_code == 200
+        assert response.status_code == 200, _err(response)
 
         data = response.json()
         assert data.get("status") == "OK"
@@ -55,7 +60,7 @@ class TestAPIHealth:
         """Verify public settings endpoint works."""
         response = api_session.get(f"{dataverse_url}/api/info/settings/:Languages")
         # May return 404 if setting doesn't exist, or 200 if it does
-        assert response.status_code in [200, 404]
+        assert response.status_code in [200, 404], _err(response)
 
 
 class TestSearch:
@@ -66,7 +71,7 @@ class TestSearch:
     def test_search_endpoint_responds(self, api_session, dataverse_url):
         """Verify search endpoint responds."""
         response = api_session.get(f"{dataverse_url}/api/search", params={"q": "*"})
-        assert response.status_code == 200
+        assert response.status_code == 200, _err(response)
 
         data = response.json()
         assert data.get("status") == "OK"
@@ -77,7 +82,7 @@ class TestSearch:
     def test_search_returns_results_structure(self, api_session, dataverse_url):
         """Verify search returns proper result structure."""
         response = api_session.get(f"{dataverse_url}/api/search", params={"q": "*"})
-        assert response.status_code == 200
+        assert response.status_code == 200, _err(response)
 
         data = response.json()
         search_data = data.get("data", {})
@@ -94,7 +99,7 @@ class TestSearch:
             f"{dataverse_url}/api/search",
             params={"q": "*", "type": "dataset"}
         )
-        assert response.status_code == 200
+        assert response.status_code == 200, _err(response)
 
         data = response.json()
         items = data.get("data", {}).get("items", [])
@@ -150,7 +155,7 @@ class TestDatasets:
             f"{dataverse_url}/api/search",
             params={"q": "*", "type": "dataset", "per_page": 1}
         )
-        assert response.status_code == 200
+        assert response.status_code == 200, _err(response)
 
         data = response.json()
         items = data.get("data", {}).get("items", [])
@@ -184,12 +189,12 @@ class TestSolrIndexing:
     @pytest.mark.smoke
     @pytest.mark.api
     def test_index_status_endpoint(self, api_session, dataverse_url, api_token):
-        """Verify index status endpoint works (requires auth)."""
-        if not api_token:
-            pytest.skip("API token required for admin endpoint")
+        """Verify index status endpoint works on localhost (admin API is blocked on public URLs)."""
+        if "localhost" not in dataverse_url and "127.0.0.1" not in dataverse_url:
+            pytest.skip("Admin index status is intentionally blocked over public HTTPS")
 
         response = api_session.get(f"{dataverse_url}/api/admin/index/status")
-        assert response.status_code == 200
+        assert response.status_code == 200, _err(response)
 
         data = response.json()
         assert data.get("status") == "OK"
@@ -264,6 +269,38 @@ class TestAuthentication:
         data = response.json()
         assert data.get("status") == "OK"
         assert "data" in data
+
+
+class TestUCLAConfiguration:
+    """Tests for UCLA-specific branding, metadata blocks, and licenses."""
+
+    @pytest.mark.smoke
+    @pytest.mark.api
+    def test_metadata_blocks_loaded(self, api_session, dataverse_url):
+        """Verify core metadata blocks (and custom blocks when enabled) are loaded."""
+        response = api_session.get(f"{dataverse_url}/api/metadatablocks")
+        assert response.status_code == 200, _err(response)
+
+        blocks = {b.get("name") for b in response.json().get("data", [])}
+        assert "citation" in blocks, f"Core citation metadata block missing; found {blocks}"
+
+    @pytest.mark.smoke
+    @pytest.mark.api
+    def test_licenses_configured(self, api_session, dataverse_url):
+        """Verify active deposit licenses are configured."""
+        response = api_session.get(f"{dataverse_url}/api/licenses")
+        assert response.status_code == 200, _err(response)
+
+        licenses = response.json().get("data", [])
+        assert len(licenses) >= 1, "Expected at least one active license"
+
+    @pytest.mark.smoke
+    @pytest.mark.api
+    def test_footer_copyright_configured(self, api_session, dataverse_url):
+        """Verify UCLA copyright setting is present."""
+        response = api_session.get(f"{dataverse_url}/api/info/settings/:FooterCopyright")
+        assert response.status_code == 200, _err(response)
+        assert "UC Regents" in response.json().get("data", {}).get("message", "")
 
 
 class TestSecurityHardening:
