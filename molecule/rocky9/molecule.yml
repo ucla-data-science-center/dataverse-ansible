@@ -25,7 +25,7 @@ provisioner:
   log: true
   config_options:
     defaults:
-      log_path: ../../.test-logs/molecule-ansible.log
+      log_path: ${MOLECULE_PROJECT_DIRECTORY}/.test-logs/molecule-ansible.log
       callbacks_enabled: profile_tasks
       roles_path: ../../
       collections_path: ../../collections
