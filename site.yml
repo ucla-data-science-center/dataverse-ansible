@@ -80,7 +80,7 @@
              {{ dataverse_siteurl }}
 
           4. Review logs if needed:
-             /usr/local/payara6/glassfish/domains/domain1/logs/server.log
+             {{ payara_dir }}/glassfish/domains/{{ dataverse.payara.domain }}/logs/server.log
 
           Security reminders:
           - Change default passwords in ansible-vault

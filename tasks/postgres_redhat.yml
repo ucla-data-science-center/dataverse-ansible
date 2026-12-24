@@ -13,6 +13,13 @@
     disable_gpg_check: true
   become: yes
 
+- name: "RHEL/Rocky: pin PGDG repo baseurls to major release (avoids 404 on older 9.x AMIs/containers)"
+  ansible.builtin.replace:
+    path: /etc/yum.repos.d/pgdg-redhat-all.repo
+    regexp: 'rhel-\$releasever_major\.\$releasever_minor-\$basearch'
+    replace: 'rhel-$releasever_major-$basearch'
+  become: yes
+
 - name: "RHEL/Rocky: disable PostgreSQL proper in the OS"
   shell: | 
     dnf -qy module disable postgresql

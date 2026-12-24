@@ -27,6 +27,7 @@
         AND table_name = 'storageuse'
       ) as table_exists;
   register: storageuse_check
+  changed_when: false
 
 - name: Create storageuse table (required for V6.0.0.5)
   community.postgresql.postgresql_query:
@@ -58,6 +59,7 @@
         AND table_name = 'datasettype'
       ) as table_exists;
   register: datasettype_check
+  changed_when: false
 
 - name: Create datasettype table (required for V6.3.0.3)
   community.postgresql.postgresql_query:
@@ -87,6 +89,7 @@
         AND table_name = 'makedatacountprocessstate'
       ) as table_exists;
   register: mdc_check
+  changed_when: false
 
 - name: Create makedatacountprocessstate table (required for V6.5.0.10)
   community.postgresql.postgresql_query:
@@ -119,6 +122,7 @@
         AND table_name = 'dataversefeatureditem'
       ) as table_exists;
   register: featureditem_check
+  changed_when: false
 
 - name: Create dataversefeatureditem table (required for V6.6.0.2)
   community.postgresql.postgresql_query:
@@ -154,6 +158,7 @@
         AND table_name = 'storagequota'
       ) as table_exists;
   register: storagequota_check
+  changed_when: false
 
 - name: Create storagequota table (required for search API in 6.x)
   community.postgresql.postgresql_query:
@@ -184,6 +189,7 @@
         AND table_name = 'retention'
       ) as table_exists;
   register: retention_check
+  changed_when: false
 
 - name: Create retention table (required for dataset API in 6.x)
   community.postgresql.postgresql_query:
@@ -200,6 +206,16 @@
           reason TEXT
       );
   when: not retention_check.query_result[0].table_exists
+
+- name: Remove legacy :DoiProvider setting for non-prod FAKE DOI environments
+  community.postgresql.postgresql_query:
+    login_host: '{{ db.postgres.host | default("localhost") }}'
+    login_port: '{{ db.postgres.port | default(5432) }}'
+    login_user: '{{ db.postgres.user }}'
+    login_password: '{{ db.postgres.pass }}'
+    db: '{{ db.postgres.name }}'
+    query: "DELETE FROM setting WHERE name = ':DoiProvider';"
+  when: dataverse.doi.provider | default('') == 'FAKE'
 
 - name: Report migration table status
   ansible.builtin.debug:

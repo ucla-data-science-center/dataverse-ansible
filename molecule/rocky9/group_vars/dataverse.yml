@@ -101,7 +101,7 @@ letsencrypt:
 dataverse_misc_files_dir: '/opt/dv'
 
 dataverse:
-  version: '6.8'
+  version: '6.11'
   adminpass: admin1
   allow_signups: true
   branding:
@@ -317,9 +317,9 @@ dataverse:
     launch_timeout: 180
     request_timeout: 1800
     root: /usr/local
-    dir: payara6
-    zipurl: https://nexus.payara.fish/repository/payara-community/fish/payara/distributions/payara/6.2025.3/payara-6.2025.3.zip
-    zipchecksum: sha256:88f5c1e5b40ea4bc60ae3e34e6858c1b33145dc06c4b05c3d318ed67c131e210
+    dir: payara7
+    zipurl: https://nexus.payara.fish/repository/payara-community/fish/payara/distributions/payara/7.2026.2/payara-7.2026.2.zip
+    zipchecksum: sha256:3495d025450f2b4263f7fc91014bea89db9de907ad516b675d4f47b00e1ad4de
 
 # Role expects: db.use_rds and db.postgres.*
 db:

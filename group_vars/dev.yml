@@ -161,8 +161,8 @@ dataverse:
   api:
     test_suite: false
     allow_lookup: true
-    blocked_endpoints: "builtin-users,test"
-    blocked_policy: ""
+    blocked_endpoints: "admin,builtin-users,test"
+    blocked_policy: "localhost-only"
     location: "http://localhost:8080/api"
 
   # JaCoCo
@@ -347,9 +347,9 @@ apache:
       cert: ""
   behind_ssl_reverse_proxy: false
   block:
-    admin: false  # Allow admin API for testing
-    destroy: false  # Allow destroy for testing
-    builtin_users: false  # Allow builtin users for testing
+    admin: true          # Block public /api/admin (use SSH localhost:8080 for ops)
+    destroy: true        # Block public destroy endpoint
+    builtin_users: true  # Block public builtin-users endpoint
     sword: false
   use_ajp: true
 

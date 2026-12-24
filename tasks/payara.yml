@@ -156,7 +156,7 @@
     owner: root
     group: root
     mode: 0644
-  when: (ansible_os_family == "RedHat") and (dataverse.payara.zipurl is match(".*payara-6.*"))
+  when: (ansible_os_family == "RedHat") and (dataverse.payara.zipurl is match(".*payara-[67].*"))
   notify: reload systemd
 
 - name: flush handlers to start payara and possibly reload systemd

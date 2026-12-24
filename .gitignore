@@ -30,3 +30,11 @@ __pycache__/
 .idea/.ansible/
 .cache/
 .ansible/
+
+# Persistent local test/molecule logs (readable by operators & AI, never committed)
+.test-logs/*
+!.test-logs/.gitkeep
+
+# Molecule-installed Docker collection (only needed for local Molecule runs)
+collections/ansible_collections/community/docker/
+collections/ansible_collections/community.docker-*.info/

@@ -17,8 +17,14 @@ With API token for authenticated tests:
         --api-token=your-api-token
 """
 
+import hashlib
 import pytest
 import requests
+
+
+def _err(response):
+    """Format concise HTTP status + body snippet for assertion failures."""
+    return f"HTTP {response.status_code}: {response.text[:300]}"
 
 
 class TestAPIHealth:
@@ -29,7 +35,7 @@ class TestAPIHealth:
     def test_api_version(self, api_session, dataverse_url):
         """Verify /api/info/version returns correct version."""
         response = api_session.get(f"{dataverse_url}/api/info/version")
-        assert response.status_code == 200, f"Expected 200, got {response.status_code}"
+        assert response.status_code == 200, _err(response)
 
         data = response.json()
         assert data.get("status") == "OK"
@@ -43,7 +49,7 @@ class TestAPIHealth:
     def test_api_server_info(self, api_session, dataverse_url):
         """Verify /api/info/server returns server info."""
         response = api_session.get(f"{dataverse_url}/api/info/server")
-        assert response.status_code == 200
+        assert response.status_code == 200, _err(response)
 
         data = response.json()
         assert data.get("status") == "OK"
@@ -54,7 +60,7 @@ class TestAPIHealth:
         """Verify public settings endpoint works."""
         response = api_session.get(f"{dataverse_url}/api/info/settings/:Languages")
         # May return 404 if setting doesn't exist, or 200 if it does
-        assert response.status_code in [200, 404]
+        assert response.status_code in [200, 404], _err(response)
 
 
 class TestSearch:
@@ -65,7 +71,7 @@ class TestSearch:
     def test_search_endpoint_responds(self, api_session, dataverse_url):
         """Verify search endpoint responds."""
         response = api_session.get(f"{dataverse_url}/api/search", params={"q": "*"})
-        assert response.status_code == 200
+        assert response.status_code == 200, _err(response)
 
         data = response.json()
         assert data.get("status") == "OK"
@@ -76,7 +82,7 @@ class TestSearch:
     def test_search_returns_results_structure(self, api_session, dataverse_url):
         """Verify search returns proper result structure."""
         response = api_session.get(f"{dataverse_url}/api/search", params={"q": "*"})
-        assert response.status_code == 200
+        assert response.status_code == 200, _err(response)
 
         data = response.json()
         search_data = data.get("data", {})
@@ -93,7 +99,7 @@ class TestSearch:
             f"{dataverse_url}/api/search",
             params={"q": "*", "type": "dataset"}
         )
-        assert response.status_code == 200
+        assert response.status_code == 200, _err(response)
 
         data = response.json()
         items = data.get("data", {}).get("items", [])
@@ -149,7 +155,7 @@ class TestDatasets:
             f"{dataverse_url}/api/search",
             params={"q": "*", "type": "dataset", "per_page": 1}
         )
-        assert response.status_code == 200
+        assert response.status_code == 200, _err(response)
 
         data = response.json()
         items = data.get("data", {}).get("items", [])
@@ -183,12 +189,12 @@ class TestSolrIndexing:
     @pytest.mark.smoke
     @pytest.mark.api
     def test_index_status_endpoint(self, api_session, dataverse_url, api_token):
-        """Verify index status endpoint works (requires auth)."""
-        if not api_token:
-            pytest.skip("API token required for admin endpoint")
+        """Verify index status endpoint works on localhost (admin API is blocked on public URLs)."""
+        if "localhost" not in dataverse_url and "127.0.0.1" not in dataverse_url:
+            pytest.skip("Admin index status is intentionally blocked over public HTTPS")
 
         response = api_session.get(f"{dataverse_url}/api/admin/index/status")
-        assert response.status_code == 200
+        assert response.status_code == 200, _err(response)
 
         data = response.json()
         assert data.get("status") == "OK"
@@ -265,6 +271,58 @@ class TestAuthentication:
         assert "data" in data
 
 
+class TestUCLAConfiguration:
+    """Tests for UCLA-specific branding, metadata blocks, and licenses."""
+
+    @pytest.mark.smoke
+    @pytest.mark.api
+    def test_metadata_blocks_loaded(self, api_session, dataverse_url):
+        """Verify core metadata blocks (and custom blocks when enabled) are loaded."""
+        response = api_session.get(f"{dataverse_url}/api/metadatablocks")
+        assert response.status_code == 200, _err(response)
+
+        blocks = {b.get("name") for b in response.json().get("data", [])}
+        assert "citation" in blocks, f"Core citation metadata block missing; found {blocks}"
+
+    @pytest.mark.smoke
+    @pytest.mark.api
+    def test_licenses_configured(self, api_session, dataverse_url):
+        """Verify active deposit licenses are configured."""
+        response = api_session.get(f"{dataverse_url}/api/licenses")
+        assert response.status_code == 200, _err(response)
+
+        licenses = response.json().get("data", [])
+        assert len(licenses) >= 1, "Expected at least one active license"
+
+    @pytest.mark.smoke
+    @pytest.mark.api
+    def test_footer_copyright_configured(self, dataverse_url):
+        """Verify UCLA branding/copyright renders on the homepage."""
+        response = requests.get(dataverse_url, timeout=30)
+        assert response.status_code == 200, _err(response)
+        assert "uc regents" in response.text.lower(), "Expected UCLA 'UC Regents' footer copyright on homepage"
+
+
+class TestSecurityHardening:
+    """Tests that sensitive admin endpoints are blocked over public HTTP(S)."""
+
+    @pytest.mark.smoke
+    @pytest.mark.api
+    def test_public_admin_api_blocked(self, dataverse_url):
+        """Verify /api/admin/index is not exposed publicly (Apache redirect or 403)."""
+        if "localhost" in dataverse_url or "127.0.0.1" in dataverse_url:
+            pytest.skip("Admin API is intentionally reachable on localhost")
+
+        response = requests.get(
+            f"{dataverse_url}/api/admin/index",
+            allow_redirects=False,
+            timeout=10,
+        )
+        assert response.status_code in [301, 302, 303, 401, 403, 404], (
+            f"Public /api/admin/index should be blocked, got HTTP {response.status_code}"
+        )
+
+
 class TestS3Integration:
     """Tests for S3 storage integration."""
 
@@ -284,33 +342,45 @@ class TestS3Integration:
     @pytest.mark.smoke
     @pytest.mark.api
     @pytest.mark.slow
-    def test_file_download_redirect(self, api_session, dataverse_url):
-        """Test that file downloads work (with S3 redirect if configured)."""
-        # Find a file to download
+    def test_file_download_retrievable(self, api_session, dataverse_url):
+        """Verify at least one published unrestricted file actually downloads bytes (not 404)."""
         response = api_session.get(
             f"{dataverse_url}/api/search",
-            params={"q": "*", "type": "file", "per_page": 1}
+            params={"q": "*", "type": "file", "per_page": 10},
         )
 
         if response.status_code != 200:
             pytest.skip("Could not search for files")
 
-        data = response.json()
-        items = data.get("data", {}).get("items", [])
+        items = response.json().get("data", {}).get("items", [])
+        if not items:
+            pytest.skip("No indexed files found in instance")
 
-        if len(items) == 0:
-            pytest.skip("No files found in instance")
+        # Prefer an unrestricted file so we can verify real bytes end-to-end
+        unrestricted = [item for item in items if not item.get("restricted", False) and item.get("file_id")]
+        if not unrestricted:
+            pytest.skip("No unrestricted published files found to test anonymous download")
 
-        file_item = items[0]
-        file_id = file_item.get("file_id")
+        file_item = unrestricted[0]
+        file_id = file_item["file_id"]
 
-        if file_id:
-            # Try to download (may require auth for restricted files)
-            download_response = requests.get(
-                f"{dataverse_url}/api/access/datafile/{file_id}",
-                allow_redirects=False,
-                timeout=10
+        # Request format=original so tabular-ingested files (CSV/Stata/etc.) return
+        # the original deposited bytes matching Dataverse's stored MD5 checksum.
+        download_response = requests.get(
+            f"{dataverse_url}/api/access/datafile/{file_id}",
+            params={"format": "original"},
+            allow_redirects=True,
+            timeout=30,
+        )
+        assert download_response.status_code == 200, (
+            f"Unrestricted file {file_id} failed download with HTTP {download_response.status_code} "
+            f"(possible storageidentifier or S3 bucket mismatch)"
+        )
+        assert len(download_response.content) > 0, f"Downloaded file {file_id} was empty (0 bytes)"
+
+        expected_md5 = file_item.get("md5")
+        if expected_md5:
+            actual_md5 = hashlib.md5(download_response.content).hexdigest()
+            assert actual_md5 == expected_md5, (
+                f"Checksum mismatch for file {file_id}: expected MD5 {expected_md5}, got {actual_md5}"
             )
-            # 200 = direct download, 302/303 = redirect (S3), 403 = restricted, 404 = not found (indexing)
-            assert download_response.status_code in [200, 302, 303, 403, 404], \
-                f"File download returned unexpected status: {download_response.status_code}"

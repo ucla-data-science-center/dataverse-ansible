@@ -70,6 +70,12 @@
   - migration
   - logos
 
+- ansible.builtin.import_tasks: migration-post-restore.yml
+  when: run_post_restore | default(false) | bool
+  tags:
+  - never
+  - post-restore
+
 - ansible.builtin.import_tasks: dataverse-branch.yml
   when: dataverse_branch != "release"
   tags:
