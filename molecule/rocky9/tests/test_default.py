@@ -68,7 +68,7 @@ def test_dataverse_api_responding(host):
     cmd = host.run("curl -s http://localhost:8080/api/info/version")
     assert cmd.rc == 0
     assert "version" in cmd.stdout
-    assert "6.8" in cmd.stdout
+    assert "6.11" in cmd.stdout
 
 
 def test_solr_core_exists(host):
