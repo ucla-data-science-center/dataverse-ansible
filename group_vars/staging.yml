@@ -148,7 +148,7 @@ dataverse_payara_listen_address: 127.0.0.1  # Localhost only - Apache proxies
 # Ansible's default hash_behaviour is 'replace', not 'merge', so defining dataverse:
 # here will completely replace the dataverse dict from all.yml/defaults
 dataverse:
-  version: '6.8'
+  version: '6.11'
   adminpass: "{{ dataverse_adminpass }}"  # Reference the top-level variable
   allow_signups: true
   thumbnails: false
@@ -305,9 +305,9 @@ dataverse:
     launch_timeout: 180
     request_timeout: 1800
     root: /usr/local
-    dir: payara6
-    zipurl: https://nexus.payara.fish/repository/payara-community/fish/payara/distributions/payara/6.2025.3/payara-6.2025.3.zip
-    zipchecksum: sha256:88f5c1e5b40ea4bc60ae3e34e6858c1b33145dc06c4b05c3d318ed67c131e210
+    dir: payara7
+    zipurl: https://nexus.payara.fish/repository/payara-community/fish/payara/distributions/payara/7.2026.2/payara-7.2026.2.zip
+    zipchecksum: sha256:3495d025450f2b4263f7fc91014bea89db9de907ad516b675d4f47b00e1ad4de
 
 # JVM options (adjust based on EC2 instance size)
 # Recommendation: Start with 25% of available RAM for Xmx

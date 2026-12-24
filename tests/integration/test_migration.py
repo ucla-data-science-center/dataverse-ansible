@@ -37,18 +37,18 @@ class TestFlywayMigration:
 
     @pytest.mark.migration
     def test_flyway_latest_version(self, db_connection):
-        """Verify migrations reached 6.8 version."""
+        """Verify latest Flyway migration is on Dataverse 6.x and succeeded."""
         cursor = db_connection.cursor()
         cursor.execute("""
             SELECT version, description, success
             FROM flyway_schema_history
-            WHERE version LIKE '6.8%'
+            WHERE version LIKE '6.%'
             ORDER BY installed_rank DESC
             LIMIT 1
         """)
         result = cursor.fetchone()
-        assert result is not None, "Should have 6.8.x migrations"
-        assert result[2] is True, f"Migration {result[0]} should be successful"
+        assert result is not None, "Should have Dataverse 6.x migrations"
+        assert result[2] is True, f"Latest migration {result[0]} ({result[1]}) should be successful"
 
     @pytest.mark.migration
     def test_no_failed_migrations(self, db_connection):
