@@ -296,11 +296,11 @@ class TestUCLAConfiguration:
 
     @pytest.mark.smoke
     @pytest.mark.api
-    def test_footer_copyright_configured(self, api_session, dataverse_url):
-        """Verify UCLA copyright setting is present."""
-        response = api_session.get(f"{dataverse_url}/api/info/settings/:FooterCopyright")
+    def test_footer_copyright_configured(self, dataverse_url):
+        """Verify UCLA branding/copyright renders on the homepage."""
+        response = requests.get(dataverse_url, timeout=30)
         assert response.status_code == 200, _err(response)
-        assert "UC Regents" in response.json().get("data", {}).get("message", "")
+        assert "uc regents" in response.text.lower(), "Expected UCLA 'UC Regents' footer copyright on homepage"
 
 
 class TestSecurityHardening:
@@ -364,8 +364,11 @@ class TestS3Integration:
         file_item = unrestricted[0]
         file_id = file_item["file_id"]
 
+        # Request format=original so tabular-ingested files (CSV/Stata/etc.) return
+        # the original deposited bytes matching Dataverse's stored MD5 checksum.
         download_response = requests.get(
             f"{dataverse_url}/api/access/datafile/{file_id}",
+            params={"format": "original"},
             allow_redirects=True,
             timeout=30,
         )
