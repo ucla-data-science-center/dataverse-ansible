@@ -97,7 +97,7 @@ letsencrypt:
     autorenew: true
     email: "letsencrypt@ucla.edu"
     user: certbot
-    test_cert: false  # Set to true for testing to avoid rate limits
+    test_cert: true  # Use Let's Encrypt staging certs during iterative rehearsals; flip to false only in prod
 
 # =============================================================================
 # SOLR CONFIGURATION
@@ -210,8 +210,8 @@ dataverse:
   api:
     test_suite: false
     allow_lookup: true
-    blocked_endpoints: "builtin-users,test"
-    blocked_policy: ""
+    blocked_endpoints: "admin,builtin-users,test"
+    blocked_policy: "localhost-only"
     location: "http://localhost:8080/api"
   jacoco:
     enabled: false
@@ -232,7 +232,15 @@ dataverse:
   custom_sampledata:
     enabled: false
   custom_metadata_blocks:
-    enabled: false
+    enabled: true
+    urls:
+      - https://github.com/IQSS/dataverse/files/3744336/codemeta.tsv.txt
+      - https://raw.githubusercontent.com/ucla-data-science-center/dataverse-custom-metadata/main/helada3.tsv
+      - https://raw.githubusercontent.com/IQSS/dataverse/develop/scripts/api/data/metadatablocks/geospatial.tsv
+      - https://raw.githubusercontent.com/IQSS/dataverse/develop/scripts/api/data/metadatablocks/social_science.tsv
+      - https://raw.githubusercontent.com/IQSS/dataverse/develop/scripts/api/data/metadatablocks/astrophysics.tsv
+      - https://raw.githubusercontent.com/IQSS/dataverse/develop/scripts/api/data/metadatablocks/biomedical.tsv
+      - https://raw.githubusercontent.com/IQSS/dataverse/develop/scripts/api/data/metadatablocks/journals.tsv
   unittests:
     enabled: false
     argument: '-DcompilerArgument=-Xlint:unchecked test -P all-unit-tests'
@@ -243,7 +251,7 @@ dataverse:
     tabularingestsizelimit:
   default:
     config:
-    storage_id: file
+    storage_id: s3
   demo: false
   deployment:
     upgrade_only: false
@@ -326,18 +334,18 @@ rserve:
 # ADDITIONAL SETTINGS
 # =============================================================================
 
-# Database settings
+# Database settings (External AWS RDS — bridged from Terraform inventory db_host)
 # NOTE: Must specify complete structure due to Ansible dict merging
 db:
-  use_rds: false
+  use_rds: true
   postgres:
-    enabled: true
+    enabled: false  # CRITICAL: Do NOT install local PostgreSQL when using RDS
     version: 16
-    user: dvnuser
+    user: postgres
     pass: "{{ dataverse_postgresql_password }}"
     name: dvndb
-    adminpass: "{{ dataverse_postgresql_admin_password }}"
-    host: localhost
+    adminpass: "{{ dataverse_postgresql_password }}"
+    host: "{{ db_host }}"
     port: 5432
     jdbcurl:
     log_lock_waits: true
@@ -349,13 +357,33 @@ db:
   backups:
     enabled: false
 
-# API settings
-api:
-  allow_lookup: true
-  blocked_endpoints: "builtin-users,test"
-  blocked_policy: ""
-  location: "http://localhost:8080/api"
-  test_suite: false
+# S3 Storage (IAM instance profile — bridged from Terraform inventory dataverse_s3_bucket)
+s3:
+  enabled: true
+  use_iam_role: true
+  access_key: ""
+  secret_access_key: ""
+  bucket_name: "{{ dataverse_s3_bucket }}"
+  region: "us-west-2"
+  location_constraint: "us-west-2"
+  storage_driver_id: s3
+  files_type: s3
+  label: "s3-storage"
+  download_redirect: true
+  upload_redirect: true
+  cors_already_set: false
+  create_bucket: false
+  custom_endpoint_url: ""
+  path_style_access: false
+  url_expiration_minutes: 60
+  payload_signing: false
+  chunked_encoding: true
+
+# Migration settings (5.x -> 6.x)
+migration:
+  create_jpa_tables: true
+  logos:
+    enabled: false
 
 # Branding (optional)
 # dataverse:

@@ -17,6 +17,7 @@ With API token for authenticated tests:
         --api-token=your-api-token
 """
 
+import hashlib
 import pytest
 import requests
 
@@ -265,6 +266,26 @@ class TestAuthentication:
         assert "data" in data
 
 
+class TestSecurityHardening:
+    """Tests that sensitive admin endpoints are blocked over public HTTP(S)."""
+
+    @pytest.mark.smoke
+    @pytest.mark.api
+    def test_public_admin_api_blocked(self, dataverse_url):
+        """Verify /api/admin/index is not exposed publicly (Apache redirect or 403)."""
+        if "localhost" in dataverse_url or "127.0.0.1" in dataverse_url:
+            pytest.skip("Admin API is intentionally reachable on localhost")
+
+        response = requests.get(
+            f"{dataverse_url}/api/admin/index",
+            allow_redirects=False,
+            timeout=10,
+        )
+        assert response.status_code in [301, 302, 303, 401, 403, 404], (
+            f"Public /api/admin/index should be blocked, got HTTP {response.status_code}"
+        )
+
+
 class TestS3Integration:
     """Tests for S3 storage integration."""
 
@@ -284,33 +305,42 @@ class TestS3Integration:
     @pytest.mark.smoke
     @pytest.mark.api
     @pytest.mark.slow
-    def test_file_download_redirect(self, api_session, dataverse_url):
-        """Test that file downloads work (with S3 redirect if configured)."""
-        # Find a file to download
+    def test_file_download_retrievable(self, api_session, dataverse_url):
+        """Verify at least one published unrestricted file actually downloads bytes (not 404)."""
         response = api_session.get(
             f"{dataverse_url}/api/search",
-            params={"q": "*", "type": "file", "per_page": 1}
+            params={"q": "*", "type": "file", "per_page": 10},
         )
 
         if response.status_code != 200:
             pytest.skip("Could not search for files")
 
-        data = response.json()
-        items = data.get("data", {}).get("items", [])
+        items = response.json().get("data", {}).get("items", [])
+        if not items:
+            pytest.skip("No indexed files found in instance")
 
-        if len(items) == 0:
-            pytest.skip("No files found in instance")
+        # Prefer an unrestricted file so we can verify real bytes end-to-end
+        unrestricted = [item for item in items if not item.get("restricted", False) and item.get("file_id")]
+        if not unrestricted:
+            pytest.skip("No unrestricted published files found to test anonymous download")
 
-        file_item = items[0]
-        file_id = file_item.get("file_id")
+        file_item = unrestricted[0]
+        file_id = file_item["file_id"]
 
-        if file_id:
-            # Try to download (may require auth for restricted files)
-            download_response = requests.get(
-                f"{dataverse_url}/api/access/datafile/{file_id}",
-                allow_redirects=False,
-                timeout=10
+        download_response = requests.get(
+            f"{dataverse_url}/api/access/datafile/{file_id}",
+            allow_redirects=True,
+            timeout=30,
+        )
+        assert download_response.status_code == 200, (
+            f"Unrestricted file {file_id} failed download with HTTP {download_response.status_code} "
+            f"(possible storageidentifier or S3 bucket mismatch)"
+        )
+        assert len(download_response.content) > 0, f"Downloaded file {file_id} was empty (0 bytes)"
+
+        expected_md5 = file_item.get("md5")
+        if expected_md5:
+            actual_md5 = hashlib.md5(download_response.content).hexdigest()
+            assert actual_md5 == expected_md5, (
+                f"Checksum mismatch for file {file_id}: expected MD5 {expected_md5}, got {actual_md5}"
             )
-            # 200 = direct download, 302/303 = redirect (S3), 403 = restricted, 404 = not found (indexing)
-            assert download_response.status_code in [200, 302, 303, 403, 404], \
-                f"File download returned unexpected status: {download_response.status_code}"

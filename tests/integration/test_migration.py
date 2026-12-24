@@ -218,3 +218,42 @@ class TestPIDConfiguration:
         results = cursor.fetchall()
         # Just verify query works - actual settings depend on configuration
         assert isinstance(results, list)
+
+
+class TestStorageIdentifiers:
+    """Tests to inspect datafile.storageidentifier consistency after 5.x -> 6.x restore."""
+
+    @pytest.mark.migration
+    def test_no_empty_storage_identifiers(self, db_connection):
+        """Verify every datafile row has a non-empty storageidentifier."""
+        cursor = db_connection.cursor()
+        cursor.execute("""
+            SELECT COUNT(*) FROM datafile df
+            JOIN dvobject dvo ON df.id = dvo.id
+            WHERE dvo.storageidentifier IS NULL OR btrim(dvo.storageidentifier) = ''
+        """)
+        missing = cursor.fetchone()[0]
+        assert missing == 0, f"Found {missing} datafiles with NULL or empty storageidentifier"
+
+    @pytest.mark.migration
+    def test_storage_identifier_driver_prefixes(self, db_connection):
+        """Inspect storage driver prefixes (e.g. file://, s3://) so S3 vs local mismatches surface early."""
+        cursor = db_connection.cursor()
+        cursor.execute("""
+            SELECT
+                CASE
+                    WHEN position('://' in dvo.storageidentifier) > 0
+                        THEN split_part(dvo.storageidentifier, '://', 1)
+                    ELSE '<legacy-no-scheme>'
+                END AS driver_prefix,
+                COUNT(*) AS file_count
+            FROM datafile df
+            JOIN dvobject dvo ON df.id = dvo.id
+            GROUP BY 1
+            ORDER BY 2 DESC
+        """)
+        rows = cursor.fetchall()
+        assert isinstance(rows, list)
+        # Fail if any non-empty driver prefix is malformed (e.g. empty before '://')
+        for prefix, count in rows:
+            assert prefix != "", f"Found {count} datafiles with malformed '://' storageidentifier prefix"

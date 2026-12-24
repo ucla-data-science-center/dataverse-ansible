@@ -1,19 +1,29 @@
 ---
 # tasks/terraform_bridge.yml
-# Bridges Terraform outputs (host vars) to Ansible role variables
+# Bridges Terraform outputs (inventory host/group vars) into Ansible role dicts
+# so environments provisioned by Terraform cannot accidentally drift to localhost DB or wrong S3 bucket.
 
 - name: "Bridge Terraform dataverse_s3_bucket to s3.bucket_name"
-  set_fact:
-    s3: "{{ s3 | combine({'bucket_name': dataverse_s3_bucket, 'enabled': true}, recursive=True) }}"
-  when: 
+  ansible.builtin.set_fact:
+    s3: "{{ s3 | default({}) | combine({'bucket_name': dataverse_s3_bucket, 'enabled': true}, recursive=True) }}"
+  when:
     - dataverse_s3_bucket is defined
     - dataverse_s3_bucket | length > 0
   tags: always
 
 - name: "Bridge Terraform aws_region to s3.region"
-  set_fact:
-    s3: "{{ s3 | combine({'region': aws_region}, recursive=True) }}"
-  when: 
+  ansible.builtin.set_fact:
+    s3: "{{ s3 | default({}) | combine({'region': aws_region}, recursive=True) }}"
+  when:
     - aws_region is defined
     - aws_region | length > 0
+  tags: always
+
+- name: "Bridge Terraform db_host to external RDS configuration"
+  ansible.builtin.set_fact:
+    db: "{{ db | default({}) | combine({'use_rds': true, 'postgres': {'enabled': false, 'host': db_host, 'port': (db_port | default(5432) | int)}}, recursive=True) }}"
+  when:
+    - db_host is defined
+    - db_host | length > 0
+    - db_host != "localhost"
   tags: always
