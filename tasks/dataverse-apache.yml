@@ -27,6 +27,13 @@
     state: latest
   when: ansible_os_family == "RedHat"
 
+- name: disable default ssl.conf before certbot/apache start (missing localhost.crt & Listen 443 conflict)
+  ansible.builtin.file:
+    path: "{{ apache_config_base_dir }}/conf.d/ssl.conf"
+    state: absent
+  when: ansible_os_family == "RedHat"
+  notify: enable and restart apache
+
 - name: install Apache for Debian/Ubuntu
   package:
     name: apache2
@@ -168,13 +175,6 @@
     path: "{{ apache_virtualhost_dir }}/http.proxy-le-ssl.conf"
     state: absent
   when: letsencrypt.enabled
-  notify: enable and restart apache
-
-- name: disable default ssl.conf to avoid Listen 443 conflict
-  file:
-    path: "{{ apache_config_base_dir }}/conf.d/ssl.conf"
-    state: absent
-  when: ansible_os_family == "RedHat"
   notify: enable and restart apache
 
 - name: Clean up duplicate Listen 80 block in httpd.conf

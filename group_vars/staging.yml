@@ -29,12 +29,33 @@
 # =============================================================================
 
 dataverse_hostname: staging.ucladataverse.dev
+servername: "staging.ucladataverse.dev"
 dataverse_siteurl: "https://staging.ucladataverse.dev"  # HTTPS with Let's Encrypt
 dataverse_http_port: 8080
-dataverse_adminemail: "dataverse-admin@ucla.edu"  # REPLACE with your admin email
-dataverse_service_email: "noreply-dataverse@ucla.edu"  # REPLACE with your service email
-dataverse_system_email: "noreply-dataverse@ucla.edu"  # System email for Dataverse notifications
-dataverse_adminpass: "CHANGE_ME_IN_VAULT"  # TODO: Move to ansible-vault
+dataverse_adminemail: "tdennis@library.ucla.edu"
+dataverse_service_email: "noreply@staging.ucladataverse.dev"
+dataverse_system_email: "noreply@staging.ucladataverse.dev"
+dataverse_adminpass: !vault |
+          $ANSIBLE_VAULT;1.1;AES256
+          30653433373033343132333835396235376639653362616431356434623639633761333736313763
+          6565303432343663306263613939643238656463343131330a653565623938393861366332306134
+          66373638653363643130643262356566636635386463646433646263653861393933643539363137
+          6565653366663737640a363661616530643362383430626666313539616131386530646234336530
+          33376130323730653936393231623462653130306230636564343032373262306565
+payara_adminpass: !vault |
+          $ANSIBLE_VAULT;1.1;AES256
+          37623037303066373663343866353134306332623334393361663437643836306139356338393330
+          6465366462353066353061356436643939393939653530320a666139316332346664633564363731
+          34636535643135646634646438616361656338636233313236396234633165383561346130623535
+          3732376632623939630a616163313336383538336536623933363934336562636564383961343064
+          63626130393361393032336462343432393732373635386232643764333234306663
+dataverse_usermgmtkey: !vault |
+          $ANSIBLE_VAULT;1.1;AES256
+          35303239396531333664313239626530353838346230386565316433373763643631313833313935
+          6532353662343937356166323266373334633031636531650a386534373134343561616239306239
+          36393434613536313035636235376664303530376437363366306435616163646435383834613662
+          3033346663373138310a383166313634366664373362383930356364363664393834386664383831
+          38363536663939353834363039626536653466363034623139633936623032656230
 
 # =============================================================================
 # OPTIONAL FEATURES
@@ -58,9 +79,9 @@ dataverse_doi_password: ""  # TODO: Add to ansible-vault
 # EMAIL / SMTP
 # =============================================================================
 
-dataverse_smtp_host: smtp.ucla.edu  # VERIFY UCLA SMTP server
-dataverse_smtp_port: 587
-# TODO: Add SMTP auth if required
+# Keep SMTP on localhost in staging so prod-data restores never email real users
+dataverse_smtp_host: localhost
+dataverse_smtp_port: 25
 
 # =============================================================================
 # APACHE CONFIGURATION
@@ -95,7 +116,7 @@ letsencrypt:
   enabled: true  # Stage 1: false, Stage 2: true
   certbot:
     autorenew: true
-    email: "letsencrypt@ucla.edu"
+    email: "tdennis@library.ucla.edu"
     user: certbot
     test_cert: true  # Use Let's Encrypt staging certs during iterative rehearsals; flip to false only in prod
 
@@ -115,9 +136,14 @@ dataverse_postgresql_user: dvnuser
 dataverse_postgresql_db: dvndb
 dataverse_postgresql_host: localhost
 dataverse_postgresql_port: 5432
-dataverse_postgresql_password: "CHANGE_ME_IN_VAULT"  # TODO: Move to ansible-vault
+dataverse_postgresql_password: !vault |
+          $ANSIBLE_VAULT;1.1;AES256
+          34393435393361323361363938663766663239353030656131633462623730633838653534303830
+          6633343032633763626332663032343466316432303061340a353738333964313461613139613733
+          35373935343139336464333430613136383634343930666335343462363664383262623864636631
+          3833356563656637350a393239356230383031366663343865643361393865613563656362363662
+          35623138313364616663383938356261383163633462306336366262613438383665
 dataverse_postgresql_admin_user: postgres
-dataverse_postgresql_admin_password: "CHANGE_ME_IN_VAULT"  # TODO: Move to ansible-vault
 
 # PostgreSQL tuning (adjust based on EC2 instance size)
 dataverse_postgresql_log_lock_waits: true
@@ -154,10 +180,10 @@ dataverse:
   thumbnails: false
   srcdir: /opt/dataverse/dataverse
   uploads_dir: /tmp
-  usermgmtkey: burrito
+  usermgmtkey: "{{ dataverse_usermgmtkey }}"
   service_email: "{{ dataverse_service_email }}"
   smtp: "{{ dataverse_smtp_host }}"
-  memheap: 2048
+  memheap: 4096
   file_fixity_checksum_algorithm: "MD5"
   google_analytics_key:
   copyright: "UC Regents"
@@ -299,7 +325,7 @@ dataverse:
     domain: domain1
     logformat: ulf
     adminuser: admin
-    adminpass: notPr0d  # Payara admin (not Dataverse admin)
+    adminpass: "{{ payara_adminpass }}"  # Payara admin (not Dataverse admin)
     siteurl: "https://staging.ucladataverse.dev"
     listen_address: 127.0.0.1  # Use 127.0.0.1 for production (behind Apache proxy)
     launch_timeout: 180
@@ -416,13 +442,13 @@ dataverse_security:
 # SMTP & RATE LIMITING
 # =============================================================================
 dataverse_smtp:
-  enabled: true
-  host: "smtp.ucla.edu"
-  port: 587
-  system_email: "noreply-dataverse@ucla.edu"
-  support_email: "dataverse-support@ucla.edu"
+  enabled: false
+  host: "localhost"
+  port: 25
+  system_email: "noreply@staging.ucladataverse.dev"
+  support_email: "tdennis@library.ucla.edu"
   auth: false
-  starttls: true
+  starttls: false
 
 dataverse_rate_limiting:
   enabled: true
