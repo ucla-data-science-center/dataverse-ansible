@@ -118,7 +118,7 @@ letsencrypt:
     autorenew: true
     email: "tdennis@library.ucla.edu"
     user: certbot
-    test_cert: true  # Use Let's Encrypt staging certs during iterative rehearsals; flip to false only in prod
+    test_cert: false  # .dev is HSTS-preloaded in browsers, so a real trusted cert is required
 
 # =============================================================================
 # SOLR CONFIGURATION
