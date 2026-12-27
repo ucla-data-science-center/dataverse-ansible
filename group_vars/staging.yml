@@ -277,7 +277,7 @@ dataverse:
     tabularingestsizelimit:
   default:
     config:
-    storage_id: s3
+    storage_id: staging
   demo: false
   deployment:
     upgrade_only: false
@@ -384,6 +384,10 @@ db:
     enabled: false
 
 # S3 Storage (IAM instance profile — bridged from Terraform inventory dataverse_s3_bucket)
+# Primary write driver ('staging') writes new uploads strictly to staging's isolated bucket.
+# Read-only legacy drivers ('s3', 's3-dataverse-files', 'dataverse-files') read restored 5.14
+# files and thumbnails from the cross-region replica (dataverse-files-replicated, us-east-1)
+# via a strictly read-only IAM policy (no PutObject / DeleteObject).
 s3:
   enabled: true
   use_iam_role: true
@@ -392,9 +396,9 @@ s3:
   bucket_name: "{{ dataverse_s3_bucket }}"
   region: "us-west-2"
   location_constraint: "us-west-2"
-  storage_driver_id: s3
+  storage_driver_id: staging
   files_type: s3
-  label: "s3-storage"
+  label: "staging-s3-storage"
   download_redirect: true
   upload_redirect: true
   cors_already_set: false
@@ -404,6 +408,28 @@ s3:
   url_expiration_minutes: 60
   payload_signing: false
   chunked_encoding: true
+  additional_stores:
+    - id: s3
+      label: "prod-replica-ro"
+      bucket_name: "dataverse-files-replicated"
+      custom_endpoint_url: "https://s3.us-east-1.amazonaws.com"
+      custom_endpoint_region: "us-east-1"
+      download_redirect: true
+      upload_redirect: false
+    - id: s3-dataverse-files
+      label: "prod-replica-ro-legacy1"
+      bucket_name: "dataverse-files-replicated"
+      custom_endpoint_url: "https://s3.us-east-1.amazonaws.com"
+      custom_endpoint_region: "us-east-1"
+      download_redirect: true
+      upload_redirect: false
+    - id: dataverse-files
+      label: "prod-replica-ro-legacy2"
+      bucket_name: "dataverse-files-replicated"
+      custom_endpoint_url: "https://s3.us-east-1.amazonaws.com"
+      custom_endpoint_region: "us-east-1"
+      download_redirect: true
+      upload_redirect: false
 
 # Migration settings (5.x -> 6.x)
 migration:

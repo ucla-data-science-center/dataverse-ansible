@@ -33,28 +33,55 @@
   shell: 'asadmin-create-or-replace-option.sh "{{ item.key }}" "{{ item.value }}"'
   register: output
   changed_when: "'Command create-jvm-options executed successfully.' in output.stdout"
-  
+  notify: enable and restart payara
   with_items:
    - key: dataverse.files.storage-driver-id
      value: "{{ s3.storage_driver_id }}"
-   - key: dataverse.files.s3.type
+   - key: "dataverse.files.{{ s3.storage_driver_id }}.type"
      value: "{{ s3.files_type }}"
-   - key: dataverse.files.s3.label
+   - key: "dataverse.files.{{ s3.storage_driver_id }}.label"
      value: "{{ s3.label }}"
-   - key: dataverse.files.s3.bucket-name
+   - key: "dataverse.files.{{ s3.storage_driver_id }}.bucket-name"
      value: "{{ s3.bucket_name }}"
-   - key: dataverse.files.s3.url-expiration-minutes
+   - key: "dataverse.files.{{ s3.storage_driver_id }}.url-expiration-minutes"
      value: "{{ s3.url_expiration_minutes }}"
-   - key: dataverse.files.s3.upload-redirect
+   - key: "dataverse.files.{{ s3.storage_driver_id }}.upload-redirect"
      value: "{{ s3.upload_redirect }}"
-   - key: dataverse.files.s3.path-style-access
+   - key: "dataverse.files.{{ s3.storage_driver_id }}.path-style-access"
      value: "{{ s3.path_style_access }}"
-   - key: dataverse.files.s3.payload-signing
+   - key: "dataverse.files.{{ s3.storage_driver_id }}.payload-signing"
      value: "{{ s3.payload_signing }}"
-   - key: dataverse.files.s3.chunked-encoding
+   - key: "dataverse.files.{{ s3.storage_driver_id }}.chunked-encoding"
      value: "{{ s3.chunked_encoding }}"
-   - key: dataverse.files.s3.path-style-access
-     value: "{{ s3.path_style_access }}"
+
+- name: configure additional S3 stores (e.g. read-only replica drivers for legacy prefixes)
+  environment:
+    PATH: "{{ lookup('env', 'PATH') }}:/usr/local/bin"
+  shell: 'asadmin-create-or-replace-option.sh "{{ item.key }}" "{{ item.value }}"'
+  register: extra_s3_output
+  changed_when: "'Command create-jvm-options executed successfully.' in extra_s3_output.stdout"
+  notify: enable and restart payara
+  loop: >-
+    {%- set opts = [] -%}
+    {%- for st in (s3.additional_stores | default([])) -%}
+      {%- set _ = opts.append({'key': 'dataverse.files.' ~ st.id ~ '.type', 'value': st.type | default('s3')}) -%}
+      {%- set _ = opts.append({'key': 'dataverse.files.' ~ st.id ~ '.label', 'value': st.label | default(st.id)}) -%}
+      {%- set _ = opts.append({'key': 'dataverse.files.' ~ st.id ~ '.bucket-name', 'value': st.bucket_name}) -%}
+      {%- set _ = opts.append({'key': 'dataverse.files.' ~ st.id ~ '.url-expiration-minutes', 'value': st.url_expiration_minutes | default(60)}) -%}
+      {%- set _ = opts.append({'key': 'dataverse.files.' ~ st.id ~ '.download-redirect', 'value': st.download_redirect | default(true)}) -%}
+      {%- set _ = opts.append({'key': 'dataverse.files.' ~ st.id ~ '.upload-redirect', 'value': st.upload_redirect | default(false)}) -%}
+      {%- set _ = opts.append({'key': 'dataverse.files.' ~ st.id ~ '.path-style-access', 'value': st.path_style_access | default(false)}) -%}
+      {%- set _ = opts.append({'key': 'dataverse.files.' ~ st.id ~ '.payload-signing', 'value': st.payload_signing | default(false)}) -%}
+      {%- set _ = opts.append({'key': 'dataverse.files.' ~ st.id ~ '.chunked-encoding', 'value': st.chunked_encoding | default(true)}) -%}
+      {%- if st.custom_endpoint_url | default('') | length > 0 -%}
+        {%- set _ = opts.append({'key': 'dataverse.files.' ~ st.id ~ '.custom-endpoint-url', 'value': st.custom_endpoint_url}) -%}
+      {%- endif -%}
+      {%- if st.custom_endpoint_region | default('') | length > 0 -%}
+        {%- set _ = opts.append({'key': 'dataverse.files.' ~ st.id ~ '.custom-endpoint-region', 'value': st.custom_endpoint_region}) -%}
+      {%- endif -%}
+    {%- endfor -%}
+    {{ opts }}
+  when: (s3.additional_stores | default([])) | length > 0
 # optional s3 settings
 
 - name: expose custom_endpoint_url as variable
@@ -101,7 +128,8 @@
 - name: set s3 direct download
   environment:
    PATH: "{{ lookup('env', 'PATH') }}:/usr/local/bin"
-  shell: 'asadmin-create-or-replace-option.sh "dataverse.files.s3.download-redirect" "{{ s3.download_redirect }}"'
+  shell: 'asadmin-create-or-replace-option.sh "dataverse.files.{{ s3.storage_driver_id }}.download-redirect" "{{ s3.download_redirect }}"'
   register: output
   changed_when: "'Command create-jvm-options executed successfully.' in output.stdout"
+  notify: enable and restart payara
 
