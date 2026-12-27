@@ -117,13 +117,13 @@
     - apache.ssl.enabled
     - letsencrypt.enabled
 
-- name: install proxy error boilerplate
-  copy:
+- name: install custom 503 maintenance page in Apache DocumentRoot
+  ansible.builtin.copy:
     src: 503.html
-    dest: "{{ apache_config_dir }}"
+    dest: /var/www/html/503.html
     owner: root
     group: root
-    mode: 0644
+    mode: '0644'
   notify: enable and restart apache
 
 - name: this package provides semanage on RHEL / Rocky 8 and 9

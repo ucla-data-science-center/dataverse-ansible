@@ -88,9 +88,13 @@ Listen {{ apache.ssl.port }} https
   </Location>
 {% endif %}
 
-  # custom error document when Glassfish isn't responding
+  # Custom 503 maintenance page (served when Payara is down OR when /var/www/html/maintenance.enable exists)
   ErrorDocument 503 /503.html
   ProxyPassMatch ^/503.html$ !
+  RewriteEngine On
+  RewriteCond /var/www/html/maintenance.enable -f
+  RewriteCond %{REQUEST_URI} !^/503\.html$
+  RewriteRule ^ - [R=503,L]
 
   # allow munin
   ProxyPassMatch ^/munin !
