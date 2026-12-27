@@ -59,14 +59,17 @@ a:focus {
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
-.navbar-default .navbar-brand {
+.navbar-default .navbar-brand,
+#navbarFixed .navbar-brand {
     display: inline-flex;
     align-items: center;
     height: 50px;
-    padding: 0 15px;
+    margin-left: 0 !important;
+    padding: 0 15px 0 0 !important;
 }
 
-.navbar-default .navbar-brand img {
+.navbar-default .navbar-brand img,
+#navbarFixed .navbar-brand img {
     height: 28px;
     width: auto;
     max-height: 28px;
