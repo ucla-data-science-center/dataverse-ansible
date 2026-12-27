@@ -59,6 +59,19 @@ a:focus {
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
+.navbar-default .navbar-brand {
+    display: inline-flex;
+    align-items: center;
+    height: 50px;
+    padding: 0 15px;
+}
+
+.navbar-default .navbar-brand img {
+    height: 28px;
+    width: auto;
+    max-height: 28px;
+}
+
 .navbar-default .navbar-nav > li > a {
     color: #333333;
     font-weight: 500;

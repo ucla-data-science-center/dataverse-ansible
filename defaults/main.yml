@@ -71,7 +71,7 @@ dataverse:
      - setting: StyleCustomizationFile
        file: custom-stylesheet.css
      - setting: LogoCustomizationFile
-       file: dataverseUCLA_logo.png
+       file: logo_Dataverse_navbar.svg
      - setting: HomePageCustomizationFile
        file: custom-homepage.html
      - setting: FooterCustomizationFile
