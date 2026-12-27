@@ -57,14 +57,14 @@ a:focus {
     background-color: #FFFFFF;
     border-bottom: 1px solid #E5E5E5;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-    min-height: 58px;
+    min-height: 64px;
 }
 
 .navbar-default .navbar-brand,
 #navbarFixed .navbar-brand {
     display: flex !important;
     align-items: center !important;
-    height: 58px !important;
+    height: 64px !important;
     margin-left: 0 !important;
     padding: 0 15px 0 0 !important;
 }
@@ -72,15 +72,15 @@ a:focus {
 .navbar-default .navbar-brand img,
 #navbarFixed .navbar-brand img {
     display: block;
-    height: 28px;
+    height: 30px;
     width: auto;
-    max-height: 28px;
+    max-height: 30px;
     margin: 0 !important;
 }
 
 #navbarFixed .navbar-nav > li > a {
-    padding-top: 19px;
-    padding-bottom: 19px;
+    padding-top: 22px;
+    padding-bottom: 22px;
     line-height: 20px;
 }
 

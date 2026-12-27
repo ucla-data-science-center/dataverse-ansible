@@ -62,7 +62,7 @@
   uri:
     url: http://localhost:8080/api/admin/settings/:LogoCustomizationFile
     method: PUT
-    body: '/branding/{{ (dataverse.branding.fileSettings | selectattr("setting", "equalto", "LogoCustomizationFile") | first).file | default("logo_Dataverse_navbar.svg") }}'
+    body: '/branding/{{ (dataverse.branding.fileSettings | selectattr("setting", "equalto", "LogoCustomizationFile") | first).file | default("logo_UCLA_Dataverse.svg") }}'
     status_code: 200
   when: dataverse.branding.fileSettings | selectattr('setting', 'equalto', 'LogoCustomizationFile') | list | length > 0
 
