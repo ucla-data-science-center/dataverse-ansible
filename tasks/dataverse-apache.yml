@@ -109,7 +109,9 @@
     path: '{{ apache_virtualhost_dir }}/http.proxy.conf'
     regexp: '^Listen 443 https'
     state: absent
-  when: letsencrypt.enabled == true
+  when:
+    - letsencrypt.enabled == true
+    - not letsencrypt_cert_check.stat.exists
 
 - ansible.builtin.import_tasks: certbot.yml
   when:
