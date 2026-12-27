@@ -1,0 +1,57 @@
+---
+# dataverse-ansible/tasks/anubis.yml
+# Installs and configures TecharoHQ/anubis (proof-of-work AI scraper firewall)
+# in front of Dataverse HTML traffic behind Apache HTTPS.
+#
+# Requires Anubis >= 1.26.0 (fixes CVE-2026-62314 X-Original-URI policy bypass).
+# Enable via: anubis.enabled: true in group_vars.
+
+- name: Begin Anubis setup
+  ansible.builtin.debug:
+    msg: '##### ANUBIS ({{ anubis.version | default("1.29.1") }}) #####'
+
+- name: Map Ansible architecture to Anubis RPM arch
+  ansible.builtin.set_fact:
+    anubis_rpm_arch: "{{ 'aarch64' if ansible_architecture == 'aarch64' else 'x86_64' }}"
+    anubis_ver: "{{ anubis.version | default('1.29.1') }}"
+
+- name: Install Anubis RPM from GitHub releases (RedHat/Rocky)
+  ansible.builtin.dnf:
+    name: "https://github.com/TecharoHQ/anubis/releases/download/v{{ anubis_ver }}/anubis-{{ anubis_ver }}-1.{{ anubis_rpm_arch }}.rpm"
+    state: present
+    disable_gpg_check: true
+  when: ansible_os_family == "RedHat"
+  notify: restart anubis
+
+- name: Ensure /etc/anubis directory exists
+  ansible.builtin.file:
+    path: /etc/anubis
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Deploy Anubis Dataverse bot policy file
+  ansible.builtin.template:
+    src: anubis_dataverse_policy.yaml.j2
+    dest: /etc/anubis/dataverse-policy.yaml
+    owner: root
+    group: root
+    mode: '0644'
+  notify: restart anubis
+
+- name: Deploy Anubis Dataverse environment file
+  ansible.builtin.template:
+    src: anubis_dataverse.env.j2
+    dest: /etc/anubis/dataverse.env
+    owner: root
+    group: root
+    mode: '0644'
+  notify: restart anubis
+
+- name: Enable and start anubis@dataverse service
+  ansible.builtin.systemd:
+    name: anubis@dataverse
+    enabled: true
+    state: started
+    daemon_reload: true

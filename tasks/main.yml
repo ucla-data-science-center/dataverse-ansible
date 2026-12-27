@@ -48,6 +48,18 @@
   tags:
   - postfix
 
+- ansible.builtin.import_tasks: fail2ban.yml
+  when: fail2ban.enabled | default(false) | bool
+  tags:
+  - security
+  - fail2ban
+
+- ansible.builtin.import_tasks: anubis.yml
+  when: anubis.enabled | default(false) | bool
+  tags:
+  - security
+  - anubis
+
 - ansible.builtin.import_tasks: dataverse-apache.yml
   when: apache.enabled == True
   tags:

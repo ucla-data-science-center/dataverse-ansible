@@ -1,0 +1,37 @@
+---
+# dataverse-ansible/tasks/fail2ban.yml
+# Installs and configures fail2ban for SSH and Apache brute-force / bad-bot protection.
+# Enable via: fail2ban.enabled: true in group_vars.
+
+- name: Begin fail2ban setup
+  ansible.builtin.debug:
+    msg: '##### FAIL2BAN #####'
+
+- name: Install fail2ban packages on RedHat/Rocky
+  ansible.builtin.package:
+    name:
+      - fail2ban
+      - fail2ban-systemd
+    state: present
+  when: ansible_os_family == "RedHat"
+
+- name: Install fail2ban package on Debian/Ubuntu
+  ansible.builtin.package:
+    name: fail2ban
+    state: present
+  when: ansible_os_family == "Debian"
+
+- name: Deploy Dataverse fail2ban jail configuration
+  ansible.builtin.template:
+    src: fail2ban_dataverse.local.j2
+    dest: /etc/fail2ban/jail.d/dataverse.local
+    owner: root
+    group: root
+    mode: '0644'
+  notify: restart fail2ban
+
+- name: Enable and start fail2ban service
+  ansible.builtin.systemd:
+    name: fail2ban
+    enabled: true
+    state: started

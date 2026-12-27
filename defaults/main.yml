@@ -537,3 +537,18 @@ extra_certificates:
       pass: changeit
     - path: '{{ java.home }}/lib/security/cacerts'
       pass: changeit
+
+fail2ban:
+  enabled: false
+  ignoreip: "127.0.0.1/8 ::1"
+  bantime: "1h"
+  findtime: "10m"
+  maxretry: 5
+  sshd_maxretry: 5
+
+anubis:
+  enabled: false
+  version: "1.29.1"
+  bind: "127.0.0.1:8923"
+  target: "http://127.0.0.1:8080"
+  difficulty: 4

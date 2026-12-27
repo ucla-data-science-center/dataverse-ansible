@@ -489,3 +489,22 @@ dataverse_rate_limiting:
       limitPerHour: 1000
       actions:
         - "GetLatestPublishedDatasetVersionCommand"
+
+# =============================================================================
+# BOT & BRUTE-FORCE DEFENSE (Fail2ban + Anubis >= 1.26.0)
+# =============================================================================
+fail2ban:
+  enabled: true
+  ignoreip: "127.0.0.1/8 ::1"
+  bantime: "1h"
+  findtime: "10m"
+  maxretry: 5
+  sshd_maxretry: 5
+
+anubis:
+  enabled: true
+  version: "1.29.1"
+  bind: "127.0.0.1:8923"
+  target: "http://127.0.0.1:8080"
+  difficulty: 4
+  cookie_domain: "staging.ucladataverse.dev"

@@ -48,3 +48,14 @@
     name: amazon-cloudwatch-agent
     state: restarted
 
+- name: restart fail2ban
+  ansible.builtin.systemd:
+    name: fail2ban
+    state: restarted
+
+- name: restart anubis
+  ansible.builtin.systemd:
+    name: anubis@dataverse
+    state: restarted
+    daemon_reload: true
+

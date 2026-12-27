@@ -1,0 +1,32 @@
+# Managed by Ansible (dataverse-ansible/templates/anubis_dataverse_policy.yaml.j2)
+# Dataverse-safe Anubis bot policy:
+# - Explicitly ALLOW programmatic research endpoints (/api, /oai, /robots.txt, /.well-known, /503.html, /branding)
+# - Challenge aggressive headless scrapers / Mozilla browser traffic per Anubis defaults
+bots:
+  - name: allow-dataverse-api
+    path_regex: ^/api(/|$)
+    action: ALLOW
+
+  - name: allow-dataverse-oai
+    path_regex: ^/oai(/|$)
+    action: ALLOW
+
+  - name: allow-well-known
+    path_regex: ^/\.well-known/
+    action: ALLOW
+
+  - name: allow-maintenance-and-robots
+    path_regex: ^/(503\.html|robots\.txt|sitemap\.xml|favicon\.ico)$
+    action: ALLOW
+
+  - name: allow-static-branding-and-assets
+    path_regex: ^/(branding|dataverse-previewers|javax\.faces\.resource|jakarta\.faces\.resource)/
+    action: ALLOW
+
+  - name: allow-academic-and-search-crawlers
+    user_agent_regex: (Googlebot|Bingbot|DataCite|CrossRef|EZID|archive\.org_bot)
+    action: ALLOW
+
+  - name: challenge-generic-browsers
+    user_agent_regex: Mozilla/
+    action: CHALLENGE
