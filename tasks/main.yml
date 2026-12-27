@@ -54,7 +54,7 @@
   - apache
 
 - ansible.builtin.import_tasks: postgres.yml
-  when: db.postgres.enabled == True
+  when: db.postgres.enabled == True or (db.use_rds | default(false) | bool)
   tags:
   - postgres
 

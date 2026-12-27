@@ -133,6 +133,15 @@ Listen {{ apache.ssl.port }} https
   ProxyPassMatch ^/dataverse-previewers !
 {% endif %}
 
+{% if dataverse.branding.enabled | default(false) %}
+  # serve persistent branding assets directly so Payara WAR redeploys never wipe them
+  ProxyPassMatch ^/branding !
+  Alias /branding /var/www/dataverse/branding
+  <Directory /var/www/dataverse/branding>
+    Require all granted
+  </Directory>
+{% endif %}
+
 {% if shibboleth.enabled %}
 
   <IfModule mod_shib>
