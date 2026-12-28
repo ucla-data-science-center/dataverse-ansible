@@ -24,9 +24,11 @@ body {
 .btn-primary,
 .btn-ucla {
     background-color: #2774AE !important;
+    background-image: none !important;
     border-color: #2774AE !important;
     color: #FFFFFF !important;
     font-weight: 500;
+    text-shadow: none !important;
     transition: all 0.2s ease;
 }
 
@@ -35,6 +37,7 @@ body {
 .btn-ucla:hover,
 .btn-ucla:focus {
     background-color: #003B5C !important;
+    background-image: none !important;
     border-color: #003B5C !important;
     color: #FFFFFF !important;
 }
@@ -78,20 +81,31 @@ a:focus {
     margin: 0 !important;
 }
 
-#navbarFixed .navbar-nav > li > a {
-    padding-top: 22px;
-    padding-bottom: 22px;
-    line-height: 20px;
+#navbarFixed .navbar-nav > li > form {
+    margin: 0;
+    padding: 0;
 }
 
-.navbar-default .navbar-nav > li > a {
+#navbarFixed .navbar-nav > li > a,
+#navbarFixed .navbar-nav > li > form a {
+    display: block;
+    padding: 22px 15px;
+    line-height: 20px;
+    text-decoration: none;
+}
+
+.navbar-default .navbar-nav > li > a,
+.navbar-default .navbar-nav > li > form a {
     color: #333333;
     font-weight: 500;
 }
 
 .navbar-default .navbar-nav > li > a:hover,
-.navbar-default .navbar-nav > li > a:focus {
+.navbar-default .navbar-nav > li > a:focus,
+.navbar-default .navbar-nav > li > form a:hover,
+.navbar-default .navbar-nav > li > form a:focus {
     color: #2774AE;
+    background-color: transparent;
 }
 
 .navbar-default .navbar-nav > .open > a,
@@ -186,11 +200,20 @@ a:focus {
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 }
 
+.uclaSearch .input-group {
+    display: flex;
+    width: 100%;
+    max-width: 640px;
+}
+
 .uclaSearch .input-group-btn {
     width: auto;
+    flex: 0 0 auto;
 }
 
 .uclaSearch .form-control {
+    flex: 1 1 auto;
+    width: 100%;
     height: 48px;
     font-size: 16px;
     border: none;
@@ -212,14 +235,17 @@ a:focus {
     width: auto;
     border-radius: 0 4px 4px 0;
     background-color: #FFD100 !important;
+    background-image: none !important;
     border-color: #FFD100 !important;
     color: #003B5C !important;
     font-weight: 600;
+    text-shadow: none !important;
 }
 
 #ucla-homepage .uclaSearch .btn:hover,
 #ucla-homepage .uclaSearch .btn:focus {
     background-color: #E5BC00 !important;
+    background-image: none !important;
     border-color: #E5BC00 !important;
     color: #003B5C !important;
 }
