@@ -120,7 +120,7 @@ a:focus {
    ========================================================================== */
 
 #ucla-homepage {
-    padding: 40px 0;
+    padding: 28px 0 40px;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
@@ -161,7 +161,8 @@ a:focus {
 
 /* Welcome wells */
 .leadContent .customWell {
-    background-color: #FFFFFF;
+    background-color: #FFFFFF !important;
+    background-image: none !important;
     border: 1px solid #E5E5E5;
     border-radius: 8px;
     padding: 28px;
@@ -186,24 +187,33 @@ a:focus {
 
 /* Search section */
 .uclaSearch .searchContainer {
-    margin: 40px 0;
-    padding: 32px;
+    margin: 24px 0 32px;
+    padding: 28px 32px;
     background: linear-gradient(135deg, #2774AE 0%, #003B5C 100%);
     border-radius: 8px;
 }
 
 #ucla-homepage .uclaSearch h3 {
     margin-top: 0;
+    margin-bottom: 16px;
     color: #FFFFFF;
     font-weight: 600;
     font-size: 24px;
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 }
 
+.uclaSearch .searchActionRow {
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
 .uclaSearch .input-group {
     display: flex;
-    width: 100%;
-    max-width: 640px;
+    flex: 1 1 360px;
+    width: auto;
+    max-width: 680px;
 }
 
 .uclaSearch .input-group-btn {
@@ -227,7 +237,7 @@ a:focus {
     outline-color: #FFD100;
 }
 
-#ucla-homepage .uclaSearch .btn {
+#ucla-homepage .uclaSearch .input-group-btn .btn {
     height: 48px;
     padding: 0 24px;
     font-size: 16px;
@@ -242,12 +252,39 @@ a:focus {
     text-shadow: none !important;
 }
 
-#ucla-homepage .uclaSearch .btn:hover,
-#ucla-homepage .uclaSearch .btn:focus {
+#ucla-homepage .uclaSearch .input-group-btn .btn:hover,
+#ucla-homepage .uclaSearch .input-group-btn .btn:focus {
     background-color: #E5BC00 !important;
     background-image: none !important;
     border-color: #E5BC00 !important;
     color: #003B5C !important;
+}
+
+#ucla-homepage .uclaSearch .btn-ucla-browse {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    padding: 0 22px;
+    font-size: 16px;
+    font-weight: 600;
+    white-space: nowrap;
+    border-radius: 4px;
+    background-color: rgba(255, 255, 255, 0.12) !important;
+    background-image: none !important;
+    border: 2px solid #FFFFFF !important;
+    color: #FFFFFF !important;
+    text-shadow: none !important;
+    text-decoration: none;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+#ucla-homepage .uclaSearch .btn-ucla-browse:hover,
+#ucla-homepage .uclaSearch .btn-ucla-browse:focus {
+    background-color: #FFFFFF !important;
+    color: #003B5C !important;
+    outline: 2px solid #FFD100;
+    outline-offset: 2px;
 }
 
 /* Browse section */
@@ -258,7 +295,8 @@ a:focus {
 
 /* Featured collections panels */
 .featuredDataverses {
-    margin: 40px 0;
+    margin-top: 32px;
+    margin-bottom: 32px;
 }
 
 .featuredDataverses .featuredHeader {
@@ -313,7 +351,8 @@ a:focus {
 }
 
 #ucla-homepage .featuredDataverses .panel-default > .panel-heading {
-    background-color: #2774AE;
+    background-color: #2774AE !important;
+    background-image: none !important;
     border: none;
     padding: 16px 20px;
 }
@@ -342,11 +381,13 @@ a:focus {
 
 /* Deposit banner */
 .depositBanner {
-    margin: 40px 0;
+    margin-top: 16px;
+    margin-bottom: 32px;
 }
 
 .depositBanner .alert-info {
     background-color: #E8F4F8;
+    background-image: none !important;
     border: 1px solid #2774AE;
     border-left: 4px solid #2774AE;
     border-radius: 4px;

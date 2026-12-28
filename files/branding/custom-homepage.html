@@ -11,20 +11,25 @@
         </div>
     </div>
 
-    <!-- Search Section -->
+    <!-- Search & Browse Section -->
     <div class="row uclaSearch">
         <div class="col-sm-12">
             <div class="searchContainer">
                 <h3>Search Datasets</h3>
-                <div class="input-group">
-                    <label for="ucla-search-input" class="sr-only">Search for datasets</label>
-                    <input type="text" class="form-control" id="ucla-search-input"
-                           placeholder="Search for datasets in UCLA Dataverse...">
-                    <span class="input-group-btn">
-                        <button class="btn btn-primary" type="button" onclick="uclaSearch()">
-                            Search
-                        </button>
-                    </span>
+                <div class="searchActionRow">
+                    <div class="input-group">
+                        <label for="ucla-search-input" class="sr-only">Search for datasets</label>
+                        <input type="text" class="form-control" id="ucla-search-input"
+                               placeholder="Search datasets, collections, or files...">
+                        <span class="input-group-btn">
+                            <button class="btn btn-primary" type="button" onclick="uclaSearch()">
+                                Search
+                            </button>
+                        </span>
+                    </div>
+                    <a href="/dataverse/ucla" class="btn btn-ucla-browse">
+                        Browse All Data
+                    </a>
                 </div>
             </div>
         </div>
