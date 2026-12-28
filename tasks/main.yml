@@ -137,6 +137,10 @@
   tags:
   - minio
 
+- ansible.builtin.import_tasks: persist-war.yml
+  tags:
+  - war
+
 - ansible.builtin.import_tasks: dataverse-install.yml
   tags:
   - dataverse

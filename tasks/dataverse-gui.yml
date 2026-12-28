@@ -83,7 +83,7 @@
   block:
     - name: Check existing active banner messages
       uri:
-        url: http://localhost:8080/api/bannerMessage
+        url: http://localhost:8080/api/admin/bannerMessage
         method: GET
         return_content: true
         status_code: 200
@@ -118,4 +118,9 @@
               message: "{{ dataverse.banner.message }}"
         status_code: 200
       when: >-
-        (existing_banners.json.data | default([]) | selectattr('message', 'equalto', dataverse.banner.message) | list | length) == 0
+        (
+          existing_banners.json.data | default([])
+          | selectattr('displayValue', 'defined')
+          | selectattr('displayValue', 'equalto', dataverse.banner.message)
+          | list | length
+        ) == 0

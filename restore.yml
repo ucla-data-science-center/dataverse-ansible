@@ -1,0 +1,29 @@
+---
+# restore.yml
+# Consolidated post-DB-restore convergence playbook for Dataverse 5.x -> 6.x.
+#
+# Run AFTER `make restore-db ENV=<env> DB_HOST=<rds>` (which stops Payara and
+# restores dvndb from the S3 backup). Executes via include_role so role defaults,
+# group_vars precedence, and handlers match site.yml:
+#   1. Create missing 5.x -> 6.x JPA tables (and clear legacy :DoiProvider in FAKE envs)
+#   2. Persist dataverse.war outside /tmp/dvinstall if present
+#   3. Start Payara so Flyway runs schema migrations and wait for API ready
+#   4. Redeploy dataverse.war via asadmin so JPA create-tables adds 6.9-6.11 tables
+#   5. Reapply DB-stored settings (API blocks, FAKE DOI, branding, metadata blocks)
+#   6. Clear Solr index + DB timestamps and trigger full Solr reindex on localhost:8080
+#
+# Usage:
+#   uv run ansible-playbook -i ../terraform-dataverse/environments/staging/inventory-staging.yml restore.yml
+# Optional flags:
+#   -e skip_redeploy=true   # skip asadmin redeploy
+#   -e skip_reindex=true    # skip Solr clear + full reindex
+
+- name: Converge Dataverse after database restore
+  hosts: all
+  become: true
+
+  tasks:
+    - name: Run post-restore convergence tasks
+      ansible.builtin.include_role:
+        name: "{{ playbook_dir }}"
+        tasks_from: restore-converge.yml

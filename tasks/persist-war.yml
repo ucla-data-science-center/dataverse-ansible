@@ -1,0 +1,27 @@
+---
+# dataverse-ansible/tasks/persist-war.yml
+# Persist dataverse.war outside /tmp/dvinstall so systemd-tmpfiles cleanup or
+# reboots never break future `asadmin redeploy` / restore workflows.
+
+- name: Ensure persistent Dataverse WAR directory exists
+  ansible.builtin.file:
+    path: "{{ dataverse_war_path | default('/usr/local/dataverse/dataverse.war') | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Check if /tmp/dvinstall/dataverse.war is present
+  ansible.builtin.stat:
+    path: /tmp/dvinstall/dataverse.war
+  register: tmp_dv_war
+
+- name: Persist dataverse.war outside /tmp/dvinstall
+  ansible.builtin.copy:
+    src: /tmp/dvinstall/dataverse.war
+    dest: "{{ dataverse_war_path | default('/usr/local/dataverse/dataverse.war') }}"
+    remote_src: true
+    owner: root
+    group: root
+    mode: '0644'
+  when: tmp_dv_war.stat.exists
