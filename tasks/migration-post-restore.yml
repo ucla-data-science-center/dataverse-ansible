@@ -1,0 +1,73 @@
+---
+# dataverse-ansible/tasks/migration-post-restore.yml
+#
+# Reapplies Dataverse database-stored settings after restoring a 5.x production
+# database dump and starting Payara.
+#
+# Why this exists:
+#   restore-db.sh drops and recreates dvndb from a production backup, which
+#   overwrites DB-stored settings previously configured by site.yml (such as
+#   :BlockedApiPolicy, :BlockedApiEndpoints, non-prod FAKE DOI settings,
+#   branding settings, and custom metadata blocks).
+#
+# Usage (run AFTER restore-db.sh, ansible-migration, and Payara startup):
+#   make ansible-post-restore ENV=<env>
+#   (or: ansible-playbook -i <inventory> site.yml --tags post-restore)
+
+- name: Begin post-restore settings reconciliation
+  ansible.builtin.debug:
+    msg: '##### POST-RESTORE: Reapplying DB-stored Dataverse settings #####'
+
+- name: Wait for Dataverse API on localhost:8080
+  ansible.builtin.uri:
+    url: "{{ dataverse.api.location }}/info/version"
+    method: GET
+    status_code: 200
+  register: dv_ready
+  retries: 20
+  delay: 10
+  until: dv_ready.status == 200
+
+# Set :BlockedApiPolicy BEFORE :BlockedApiEndpoints so localhost-only is active
+# before blocking admin endpoints.
+- name: Reapply :BlockedApiPolicy after DB restore
+  ansible.builtin.uri:
+    url: "{{ dataverse.api.location }}/admin/settings/:BlockedApiPolicy"
+    method: PUT
+    body: "{{ dataverse.api.blocked_policy }}"
+    status_code: 200
+  when: dataverse.api.blocked_policy is defined and (dataverse.api.blocked_policy | length > 0)
+
+- name: Reapply :BlockedApiEndpoints after DB restore
+  ansible.builtin.uri:
+    url: "{{ dataverse.api.location }}/admin/settings/:BlockedApiEndpoints"
+    method: PUT
+    body: "{{ dataverse.api.blocked_endpoints }}"
+    status_code: 200
+  when: dataverse.api.blocked_endpoints is defined and (dataverse.api.blocked_endpoints | length > 0)
+
+# Guard non-prod environments so restored prod DB settings can never mint real DOIs
+- name: Enforce FAKE DOI/PID settings in non-prod environments after DB restore
+  ansible.builtin.uri:
+    url: "{{ dataverse.api.location }}/admin/settings/{{ item.prop }}"
+    method: PUT
+    body: "{{ item.val }}"
+    status_code: 200
+  loop:
+    - { prop: ":Protocol", val: "{{ dataverse.pid.protocol }}" }
+    - { prop: ":Authority", val: "{{ dataverse.pid.authority }}" }
+    - { prop: ":Shoulder", val: "{{ dataverse.pid.shoulder }}" }
+    - { prop: ":DoiProvider", val: "{{ dataverse.doi.provider }}" }
+  when: dataverse.doi.provider | default('') == 'FAKE'
+
+- name: Reapply security hardening settings after DB restore
+  ansible.builtin.import_tasks: dataverse-security-hardening.yml
+  when: dataverse_security is defined
+
+- name: Reapply UCLA branding settings after DB restore
+  ansible.builtin.import_tasks: dataverse-gui.yml
+  when: dataverse.branding.enabled | default(false)
+
+- name: Reapply custom metadata blocks after DB restore
+  ansible.builtin.import_tasks: custom_metadata_blocks.yml
+  when: dataverse.custom_metadata_blocks.enabled | default(false)

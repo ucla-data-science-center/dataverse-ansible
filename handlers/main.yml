@@ -38,3 +38,24 @@
 - name: enable and restart payara
   service: name=payara enabled=yes state=restarted
 
+- name: restart solr
+  ansible.builtin.systemd:
+    name: solr
+    state: restarted
+
+- name: restart cloudwatch agent
+  ansible.builtin.systemd:
+    name: amazon-cloudwatch-agent
+    state: restarted
+
+- name: restart fail2ban
+  ansible.builtin.systemd:
+    name: fail2ban
+    state: restarted
+
+- name: restart anubis
+  ansible.builtin.systemd:
+    name: anubis@dataverse
+    state: restarted
+    daemon_reload: true
+

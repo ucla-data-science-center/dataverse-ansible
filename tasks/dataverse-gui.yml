@@ -5,11 +5,20 @@
 - name: Calculate destination directories
   set_fact:
     gui_file_path: '{{ payara_dir }}/glassfish/domains/{{ dataverse.payara.domain }}/applications/dataverse'
+    branding_base_dir: '/var/www/dataverse'
     favicon_file_path: '{{ payara_dir }}/glassfish/domains/{{ dataverse.payara.domain }}/applications/dataverse/resources/images/fav/'
 
 - name: Applying GUI design
   debug:
     msg: '##### Applying GUI design #####'
+
+- name: Ensure persistent branding parent directory exists
+  ansible.builtin.file:
+    path: '{{ branding_base_dir }}'
+    state: directory
+    owner: '{{ dataverse.payara.user }}'
+    group: '{{ dataverse.payara.group }}'
+    mode: '0755'
 
 - name: Copy favicon files (ico, png)
   copy:
@@ -22,19 +31,29 @@
     - '{{ dataverse.branding.favicons_directory }}/*.ico'
     - '{{ dataverse.branding.favicons_directory }}/*.png'
 
-- name: Copy branding files
+- name: Copy branding files to persistent directory (survives Payara WAR redeploys)
+  copy:
+    src: '{{ dataverse.branding.directory }}'
+    dest: '{{ branding_base_dir }}'
+    owner: '{{ dataverse.payara.user }}'
+    group: '{{ dataverse.payara.group }}'
+    mode: '0644'
+    directory_mode: '0755'
+
+- name: Copy branding files into Payara app directory (fallback for non-Apache/local tests)
   copy:
     src: '{{ dataverse.branding.directory }}'
     dest: '{{ gui_file_path }}'
     owner: '{{ dataverse.payara.user }}'
     group: '{{ dataverse.payara.group }}'
     mode: '0644'
+    directory_mode: '0755'
 
-- name: Update branding file settings on server (filesystem paths)
+- name: Update branding file settings on server (persistent filesystem paths)
   uri:
     url: http://localhost:8080/api/admin/settings/:{{ item.setting }}
     method: PUT
-    body: '{{ gui_file_path }}/branding/{{ item.file }}'
+    body: '{{ branding_base_dir }}/branding/{{ item.file }}'
     status_code: 200
   with_items: '{{ dataverse.branding.fileSettings }}'
   when: item.setting != 'LogoCustomizationFile'
@@ -43,7 +62,7 @@
   uri:
     url: http://localhost:8080/api/admin/settings/:LogoCustomizationFile
     method: PUT
-    body: '/branding/{{ dataverse.branding.logoFile | default("dataverseUCLA_logo.png") }}'
+    body: '/branding/{{ (dataverse.branding.fileSettings | selectattr("setting", "equalto", "LogoCustomizationFile") | first).file | default("logo_UCLA_Dataverse.svg") }}'
     status_code: 200
   when: dataverse.branding.fileSettings | selectattr('setting', 'equalto', 'LogoCustomizationFile') | list | length > 0
 

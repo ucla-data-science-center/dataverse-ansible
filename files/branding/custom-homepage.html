@@ -48,7 +48,7 @@
                         <a href="/dataverseuser.xhtml?editMode=CREATE" class="btn btn-primary">
                             Create Account
                         </a>
-                        <a href="/dataverse/root" class="btn btn-default" style="margin-left: 8px;">
+                        <a href="/dataverse/ucla" class="btn btn-default" style="margin-left: 8px;">
                             Browse Datasets
                         </a>
                     </p>
@@ -89,7 +89,7 @@
             <div class="panel panel-default">
                 <div class="panel-heading">
                     <h4 class="panel-title">
-                        <a href="/dataverse/root">Browse All</a>
+                        <a href="/dataverse/ucla">Browse All</a>
                     </h4>
                 </div>
                 <div class="panel-body">
@@ -144,9 +144,9 @@
 function uclaSearch() {
     var query = document.getElementById('ucla-search-input').value;
     if (query) {
-        window.location.href = '/dataverse/root?q=' + encodeURIComponent(query);
+        window.location.href = '/dataverse/ucla?q=' + encodeURIComponent(query);
     } else {
-        window.location.href = '/dataverse/root';
+        window.location.href = '/dataverse/ucla';
     }
 }
 

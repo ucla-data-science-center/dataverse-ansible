@@ -57,6 +57,31 @@ a:focus {
     background-color: #FFFFFF;
     border-bottom: 1px solid #E5E5E5;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    min-height: 64px;
+}
+
+.navbar-default .navbar-brand,
+#navbarFixed .navbar-brand {
+    display: flex !important;
+    align-items: center !important;
+    height: 64px !important;
+    margin-left: 0 !important;
+    padding: 0 15px 0 0 !important;
+}
+
+.navbar-default .navbar-brand img,
+#navbarFixed .navbar-brand img {
+    display: block;
+    height: 30px;
+    width: auto;
+    max-height: 30px;
+    margin: 0 !important;
+}
+
+#navbarFixed .navbar-nav > li > a {
+    padding-top: 22px;
+    padding-bottom: 22px;
+    line-height: 20px;
 }
 
 .navbar-default .navbar-nav > li > a {
@@ -153,12 +178,16 @@ a:focus {
     border-radius: 8px;
 }
 
-.uclaSearch h3 {
+#ucla-homepage .uclaSearch h3 {
     margin-top: 0;
     color: #FFFFFF;
     font-weight: 600;
     font-size: 24px;
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.uclaSearch .input-group-btn {
+    width: auto;
 }
 
 .uclaSearch .form-control {
@@ -175,20 +204,24 @@ a:focus {
     outline-color: #FFD100;
 }
 
-.uclaSearch .btn {
+#ucla-homepage .uclaSearch .btn {
     height: 48px;
     padding: 0 24px;
     font-size: 16px;
+    white-space: nowrap;
+    width: auto;
     border-radius: 0 4px 4px 0;
-    background-color: #FFD100;
-    border-color: #FFD100;
-    color: #003B5C;
+    background-color: #FFD100 !important;
+    border-color: #FFD100 !important;
+    color: #003B5C !important;
     font-weight: 600;
 }
 
-.uclaSearch .btn:hover {
-    background-color: #E5BC00;
-    border-color: #E5BC00;
+#ucla-homepage .uclaSearch .btn:hover,
+#ucla-homepage .uclaSearch .btn:focus {
+    background-color: #E5BC00 !important;
+    border-color: #E5BC00 !important;
+    color: #003B5C !important;
 }
 
 /* Browse section */
@@ -214,7 +247,7 @@ a:focus {
     transform: translateY(-2px);
 }
 
-.featuredDataverses .panel-heading {
+#ucla-homepage .featuredDataverses .panel-default > .panel-heading {
     background-color: #2774AE;
     border: none;
     padding: 16px 20px;

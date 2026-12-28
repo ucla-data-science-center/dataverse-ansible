@@ -27,6 +27,13 @@
     state: latest
   when: ansible_os_family == "RedHat"
 
+- name: disable default ssl.conf before certbot/apache start (missing localhost.crt & Listen 443 conflict)
+  ansible.builtin.file:
+    path: "{{ apache_config_base_dir }}/conf.d/ssl.conf"
+    state: absent
+  when: ansible_os_family == "RedHat"
+  notify: enable and restart apache
+
 - name: install Apache for Debian/Ubuntu
   package:
     name: apache2
@@ -102,7 +109,9 @@
     path: '{{ apache_virtualhost_dir }}/http.proxy.conf'
     regexp: '^Listen 443 https'
     state: absent
-  when: letsencrypt.enabled == true
+  when:
+    - letsencrypt.enabled == true
+    - not letsencrypt_cert_check.stat.exists
 
 - ansible.builtin.import_tasks: certbot.yml
   when:
@@ -110,13 +119,13 @@
     - apache.ssl.enabled
     - letsencrypt.enabled
 
-- name: install proxy error boilerplate
-  copy:
+- name: install custom 503 maintenance page in Apache DocumentRoot
+  ansible.builtin.copy:
     src: 503.html
-    dest: "{{ apache_config_dir }}"
+    dest: /var/www/html/503.html
     owner: root
     group: root
-    mode: 0644
+    mode: '0644'
   notify: enable and restart apache
 
 - name: this package provides semanage on RHEL / Rocky 8 and 9
@@ -168,13 +177,6 @@
     path: "{{ apache_virtualhost_dir }}/http.proxy-le-ssl.conf"
     state: absent
   when: letsencrypt.enabled
-  notify: enable and restart apache
-
-- name: disable default ssl.conf to avoid Listen 443 conflict
-  file:
-    path: "{{ apache_config_base_dir }}/conf.d/ssl.conf"
-    state: absent
-  when: ansible_os_family == "RedHat"
   notify: enable and restart apache
 
 - name: Clean up duplicate Listen 80 block in httpd.conf

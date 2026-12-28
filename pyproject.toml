@@ -12,6 +12,7 @@ dependencies = [
     "requests>=2.31.0,<2.32",
     "urllib3>=1.26.18,<2.0",
     "pytest>=8.0.0",
+    "pytest-testinfra>=10.0.0",
     "pytest-timeout>=2.2.0",
     "psycopg2-binary>=2.9.9",
 ]
@@ -25,6 +26,7 @@ markers = [
     "slow: tests that take longer to run",
 ]
 timeout = 60
+addopts = "--tb=short"
 filterwarnings = [
     "ignore::DeprecationWarning",
 ]

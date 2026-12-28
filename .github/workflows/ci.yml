@@ -1,0 +1,52 @@
+name: Ansible CI
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+jobs:
+  syntax-and-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Ansible & test dependencies
+        run: |
+          pip install --upgrade pip ansible-core pyyaml
+          ansible-galaxy collection install -r collections/requirements.yml
+
+      - name: Validate YAML syntax and reject duplicate keys
+        run: |
+          python3 - <<'PY'
+          import glob, yaml
+          class UniqueKeyVaultLoader(yaml.SafeLoader):
+              pass
+          UniqueKeyVaultLoader.add_constructor('!vault', lambda loader, node: loader.construct_scalar(node))
+          def check_no_dup(loader, node, deep=False):
+              mapping = {}
+              for k, v in node.value:
+                  key = loader.construct_object(k, deep=deep)
+                  if key in mapping:
+                      raise ValueError(f"Duplicate YAML key: {key!r}")
+                  mapping[key] = loader.construct_object(v, deep=deep)
+              return mapping
+          UniqueKeyVaultLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, check_no_dup)
+          for path in glob.glob('group_vars/*.yml') + ['site.yml', 'handlers/main.yml', 'tasks/main.yml', 'tasks/custom_metadata_blocks.yml', 'tasks/dataverse-cloudwatch.yml', 'tasks/dataverse-harvest-clients.yml', 'tasks/dataverse-languages.yml', 'tasks/dataverse-optional-settings.yml', 'tasks/dataverse-postinstall.yml', 'tasks/dataverse-root-customize.yml', 'tasks/dataverse-security-hardening.yml', 'tasks/dataverse-smtp-ratelimiting.yml', 'tasks/migration-jpa-tables.yml', 'tasks/migration-post-restore.yml', 'tasks/terraform_bridge.yml']:
+              with open(path) as f:
+                  yaml.load(f, Loader=UniqueKeyVaultLoader)
+              print(f"OK: {path}")
+          PY
+
+      - name: Ansible playbook syntax check
+        run: |
+          printf 'ci-syntax-check-only\n' > .vault-password
+          ansible-playbook site.yml --syntax-check -i "localhost,"
+          rm -f .vault-password
+
+      - name: Check integration test Python syntax
+        run: python3 -m py_compile tests/integration/*.py

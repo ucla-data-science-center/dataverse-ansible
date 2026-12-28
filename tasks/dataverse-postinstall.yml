@@ -11,6 +11,7 @@
   become: yes
   become_user: "{{ dataverse.payara.user }}"
   shell: "{{ payara_dir }}/bin/asadmin set-log-file-format {{ dataverse.payara.logformat }}"
+  changed_when: false
   #ignore_errors: yes
 
 - name: check if custom temporary directory JVM option exists
@@ -26,6 +27,16 @@
   shell: "{{ payara_dir }}/bin/asadmin create-jvm-options -Djava.io.tmpdir={{ dataverse.payara.tempdir }}"
   when: dataverse.payara.tempdir is defined and has_tempdir.rc != 0
 
+- name: Configure Dataverse CORS JVM options
+  become: yes
+  become_user: "{{ dataverse.payara.user }}"
+  shell: >
+    {{ payara_dir }}/bin/asadmin create-jvm-options
+    "-Ddataverse.cors.origin=*:-Ddataverse.cors.methods=GET,POST,PUT,DELETE,OPTIONS:-Ddataverse.cors.headers.allow=range,content-type,x-dataverse-key,accept:-Ddataverse.cors.headers.expose=content-encoding,content-range,accept-ranges"
+  register: cors_jvm_result
+  failed_when: "'already exists' not in cors_jvm_result.stderr and cors_jvm_result.rc != 0"
+  changed_when: cors_jvm_result.rc == 0
+
 - ansible.builtin.import_tasks: custom_metadata_blocks.yml
   when: dataverse.custom_metadata_blocks.enabled == True
 
@@ -33,27 +44,29 @@
   become: yes
   become_user: "{{ dataverse.payara.user }}"
   shell: "{{ payara_dir }}/bin/asadmin set-log-levels org.glassfish.grizzly.http.server.util.RequestUtils=SEVERE"
+  changed_when: false
 
 - name: set payara to default to localhost
   become: yes
   become_user: "{{ dataverse.payara.user }}"
   shell: "{{ payara_dir }}/bin/asadmin set server-config.network-config.network-listeners.network-listener.http-listener-1.address={{ dataverse.payara.listen_address }}"
+  changed_when: false
 
 - name: override some default settings
   become: yes
   become_user: "{{ dataverse.payara.user }}"
-  shell: 'curl -X PUT -d "{{item.val}}" "{{ dataverse.api.location }}/admin/settings/{{item.prop}}"'
+  shell: 'curl -sf -X PUT -d "{{item.val}}" "{{ dataverse.api.location }}/admin/settings/{{item.prop}}"'
+  changed_when: false
   with_items:
-    - { prop: ":GoogleAnalyticsCode", val: "{{ dataverse.google_analytics_key }}", desc: "key for Google Analytics"}
     - { prop: ":FooterCopyright" , val: "{{ dataverse.copyright }}", desc: "addition to the default copyright statement"}
     - { prop: ":Protocol", val: "{{ dataverse.pid.protocol }}", desc: "global identifier protocol"}
     - { prop: ":DoiProvider", val: "{{ dataverse.doi.provider }}", desc: "DOI service provider (EZID or DataCite)"}
     - { prop: ":Authority", val: "{{ dataverse.pid.authority }}", desc: "DOI/handle prefix"}
     - { prop: ":Shoulder", val: "{{ dataverse.pid.shoulder }}", desc: "DOI/handle shoulder."}
-    - { prop: ":ShibEnabled", val: "{{ shibboleth.enabled }}", desc: "enable/disable shibboleth" }
     - { prop: ":AllowSignUp", val: "{{ dataverse.allow_signups }}", desc: "don't allow self-signup"}
-    - { prop: ":BlockedApiEndpoints", val: "{{ dataverse.api.blocked_endpoints }}", desc: "APIs that are controlled"}
+    # Set :BlockedApiPolicy BEFORE :BlockedApiEndpoints so localhost-only is active before blocking admin
     - { prop: ":BlockedApiPolicy", val: "{{ dataverse.api.blocked_policy }}", desc: "control API access"}
+    - { prop: ":BlockedApiEndpoints", val: "{{ dataverse.api.blocked_endpoints }}", desc: "APIs that are controlled"}
     - { prop: ":FileFixityChecksumAlgorithm", val: "{{ dataverse.file_fixity_checksum_algorithm }}", desc: "checksum algorithm used for file fixity" }
 
 - ansible.builtin.import_tasks: dataverse-optional-settings.yml

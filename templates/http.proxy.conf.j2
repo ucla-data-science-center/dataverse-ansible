@@ -88,9 +88,16 @@ Listen {{ apache.ssl.port }} https
   </Location>
 {% endif %}
 
-  # custom error document when Glassfish isn't responding
+  # Custom 503 maintenance page (served when Payara is down OR when /var/www/html/maintenance.enable exists)
   ErrorDocument 503 /503.html
   ProxyPassMatch ^/503.html$ !
+  RewriteEngine On
+  # Reject URL path matrix parameters (e.g. /api;x/admin) before any proxy/routing rule can be bypassed
+  RewriteCond %{THE_REQUEST} \s[^\s?]*;
+  RewriteRule ^ - [F,L]
+  RewriteCond /var/www/html/maintenance.enable -f
+  RewriteCond %{REQUEST_URI} !^/503\.html$
+  RewriteRule ^ - [R=503,L]
 
   # allow munin
   ProxyPassMatch ^/munin !
@@ -133,6 +140,15 @@ Listen {{ apache.ssl.port }} https
   ProxyPassMatch ^/dataverse-previewers !
 {% endif %}
 
+{% if dataverse.branding.enabled | default(false) %}
+  # serve persistent branding assets directly so Payara WAR redeploys never wipe them
+  ProxyPassMatch ^/branding !
+  Alias /branding /var/www/dataverse/branding
+  <Directory /var/www/dataverse/branding>
+    Require all granted
+  </Directory>
+{% endif %}
+
 {% if shibboleth.enabled %}
 
   <IfModule mod_shib>
@@ -149,7 +165,36 @@ Listen {{ apache.ssl.port }} https
   </IfModule>
 {% endif %}
 
+{% if anubis is defined and (anubis.enabled | default(false) | bool) %}
+  # Strip untrusted client X-Original-URI (mitigates CVE-2026-62314) and set trusted headers for Anubis
+  RequestHeader unset X-Original-URI
+  RequestHeader set "X-Real-IP" expr=%{REMOTE_ADDR}
+  RequestHeader set X-Forwarded-Proto "https"
+  RequestHeader set "X-Http-Version" "%{SERVER_PROTOCOL}s"
+  RequestHeader set "X-TLS-SNI-Name" "%{SSL_TLS_SNI}s"
+  ProxyPreserveHost On
+
+  # Bypass Anubis for programmatic research APIs, OAI-PMH, and Shibboleth AJP auth
 {% if apache.use_ajp %}
+  ProxyPass /api ajp://localhost:8009/api
+  ProxyPassReverse /api ajp://localhost:8009/api
+  ProxyPass /oai ajp://localhost:8009/oai
+  ProxyPassReverse /oai ajp://localhost:8009/oai
+  ProxyPass /shib.xhtml ajp://localhost:8009/shib.xhtml
+  ProxyPassReverse /shib.xhtml ajp://localhost:8009/shib.xhtml
+{% else %}
+  ProxyPass /api http://localhost:8080/api
+  ProxyPassReverse /api http://localhost:8080/api
+  ProxyPass /oai http://localhost:8080/oai
+  ProxyPassReverse /oai http://localhost:8080/oai
+  ProxyPass /shib.xhtml http://localhost:8080/shib.xhtml
+  ProxyPassReverse /shib.xhtml http://localhost:8080/shib.xhtml
+{% endif %}
+
+  # Route public HTML traffic through Anubis proof-of-work bot firewall -> Payara
+  ProxyPass / http://{{ anubis.bind | default('127.0.0.1:8923') }}/
+  ProxyPassReverse / http://{{ anubis.bind | default('127.0.0.1:8923') }}/
+{% elif apache.use_ajp %}
   # pass everything else to Glassfish
   ProxyPass / ajp://localhost:8009/
   ProxyPassReverse / ajp://localhost:8009/

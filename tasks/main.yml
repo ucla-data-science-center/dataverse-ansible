@@ -48,13 +48,25 @@
   tags:
   - postfix
 
+- ansible.builtin.import_tasks: fail2ban.yml
+  when: fail2ban.enabled | default(false) | bool
+  tags:
+  - security
+  - fail2ban
+
+- ansible.builtin.import_tasks: anubis.yml
+  when: anubis.enabled | default(false) | bool
+  tags:
+  - security
+  - anubis
+
 - ansible.builtin.import_tasks: dataverse-apache.yml
   when: apache.enabled == True
   tags:
   - apache
 
 - ansible.builtin.import_tasks: postgres.yml
-  when: db.postgres.enabled == True
+  when: db.postgres.enabled == True or (db.use_rds | default(false) | bool)
   tags:
   - postgres
 
@@ -69,6 +81,12 @@
   tags:
   - migration
   - logos
+
+- ansible.builtin.import_tasks: migration-post-restore.yml
+  when: run_post_restore | default(false) | bool
+  tags:
+  - never
+  - post-restore
 
 - ansible.builtin.import_tasks: dataverse-branch.yml
   when: dataverse_branch != "release"

@@ -1,10 +1,16 @@
 ---
 - name: Install CloudWatch Agent
-  debug:
+  ansible.builtin.debug:
     msg: "Installing CloudWatch Agent..."
 
-- name: ensure cloudwatch directories exist
-  file:
+- name: Set CloudWatch Agent download OS and architecture
+  ansible.builtin.set_fact:
+    cw_os: "{{ 'redhat' if ansible_os_family == 'RedHat' else 'ubuntu' }}"
+    cw_arch: "{{ 'arm64' if ansible_architecture in ['aarch64', 'arm64'] else 'amd64' }}"
+    cw_ext: "{{ 'rpm' if ansible_os_family == 'RedHat' else 'deb' }}"
+
+- name: Ensure CloudWatch directories exist
+  ansible.builtin.file:
     path: "{{ item }}"
     state: directory
     owner: root
@@ -15,19 +21,21 @@
     - /opt/aws/amazon-cloudwatch-agent/bin
     - /opt/aws/amazon-cloudwatch-agent/etc
 
-- name: download cloudwatch agent
-  get_url:
-    url: "https://s3.amazonaws.com/amazoncloudwatch-agent/{{ ansible_distribution }}/{{ ansible_architecture }}/latest/amazon-cloudwatch-agent.rpm"
-    dest: /tmp/amazon-cloudwatch-agent.rpm
-    # For idempotency, you might want to add a checksum or check if installed
+- name: Download CloudWatch Agent package
+  ansible.builtin.get_url:
+    url: "https://s3.amazonaws.com/amazoncloudwatch-agent/{{ cw_os }}/{{ cw_arch }}/latest/amazon-cloudwatch-agent.{{ cw_ext }}"
+    dest: "/tmp/amazon-cloudwatch-agent.{{ cw_ext }}"
+    mode: '0644'
 
-- name: install cloudwatch agent
-  yum:
-    name: /tmp/amazon-cloudwatch-agent.rpm
+- name: Install CloudWatch Agent (RedHat/Rocky)
+  ansible.builtin.dnf:
+    name: "/tmp/amazon-cloudwatch-agent.{{ cw_ext }}"
     state: present
+    disable_gpg_check: true
+  when: ansible_os_family == "RedHat"
 
-- name: copy cloudwatch agent config template
-  template:
+- name: Copy CloudWatch Agent config template
+  ansible.builtin.template:
     src: cloudwatch-agent-config.json.j2
     dest: /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
     owner: root
@@ -35,8 +43,8 @@
     mode: '0644'
   notify: restart cloudwatch agent
 
-- name: start cloudwatch agent
-  service:
+- name: Start and enable CloudWatch Agent
+  ansible.builtin.service:
     name: amazon-cloudwatch-agent
     state: started
     enabled: true

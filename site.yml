@@ -51,8 +51,8 @@
     - name: Include dataverse role tasks
       ansible.builtin.include_role:
         name: "{{ playbook_dir }}"
-        apply:
-          tags: all
+      tags:
+        - always
       # This repository itself is the Dataverse ansible role
       # The role will read variables from:
       #   1. defaults/main.yml (lowest priority)
@@ -80,7 +80,7 @@
              {{ dataverse_siteurl }}
 
           4. Review logs if needed:
-             /usr/local/payara6/glassfish/domains/domain1/logs/server.log
+             {{ payara_dir }}/glassfish/domains/{{ dataverse.payara.domain }}/logs/server.log
 
           Security reminders:
           - Change default passwords in ansible-vault

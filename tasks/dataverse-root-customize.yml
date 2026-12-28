@@ -18,8 +18,8 @@
     siteUrl_stripped: '{{ siteUrl | regex_replace("\\\\", "") }}'
 
 - name: update root dataverse metadata (name, affiliation, description)
-  uri:
-    url: "{{ siteUrl_stripped }}/api/dataverses/root"
+  ansible.builtin.uri:
+    url: "{{ dataverse.api.location }}/dataverses/root"
     method: PUT
     headers:
       X-Dataverse-key: "{{ api_token }}"
@@ -31,7 +31,6 @@
       description: "{{ dataverse.root.description | default('UCLA Dataverse is a repository for research data and related materials produced by the UCLA community. Powered by the open-source Dataverse software.') }}"
     status_code: [200]
   register: root_customize
-  failed_when: false
 
 - name: display root dataverse customization result
   debug:

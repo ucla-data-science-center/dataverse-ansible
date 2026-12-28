@@ -20,8 +20,8 @@
     siteUrl_stripped: '{{ siteUrl | regex_replace("\\\\", "") }}'
 
 - name: create harvesting clients
-  uri:
-    url: "{{ siteUrl_stripped }}/api/dataverses/{{ item.dataverse_alias | default('root') }}/harvestingclients"
+  ansible.builtin.uri:
+    url: "{{ dataverse.api.location }}/dataverses/{{ item.dataverse_alias | default('root') }}/harvestingclients"
     method: POST
     headers:
       X-Dataverse-key: "{{ api_token }}"

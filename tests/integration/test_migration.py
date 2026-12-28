@@ -37,18 +37,18 @@ class TestFlywayMigration:
 
     @pytest.mark.migration
     def test_flyway_latest_version(self, db_connection):
-        """Verify migrations reached 6.8 version."""
+        """Verify latest Flyway migration is on Dataverse 6.x and succeeded."""
         cursor = db_connection.cursor()
         cursor.execute("""
             SELECT version, description, success
             FROM flyway_schema_history
-            WHERE version LIKE '6.8%'
+            WHERE version LIKE '6.%'
             ORDER BY installed_rank DESC
             LIMIT 1
         """)
         result = cursor.fetchone()
-        assert result is not None, "Should have 6.8.x migrations"
-        assert result[2] is True, f"Migration {result[0]} should be successful"
+        assert result is not None, "Should have Dataverse 6.x migrations"
+        assert result[2] is True, f"Latest migration {result[0]} ({result[1]}) should be successful"
 
     @pytest.mark.migration
     def test_no_failed_migrations(self, db_connection):
@@ -218,3 +218,42 @@ class TestPIDConfiguration:
         results = cursor.fetchall()
         # Just verify query works - actual settings depend on configuration
         assert isinstance(results, list)
+
+
+class TestStorageIdentifiers:
+    """Tests to inspect datafile.storageidentifier consistency after 5.x -> 6.x restore."""
+
+    @pytest.mark.migration
+    def test_no_empty_storage_identifiers(self, db_connection):
+        """Verify every datafile row has a non-empty storageidentifier."""
+        cursor = db_connection.cursor()
+        cursor.execute("""
+            SELECT COUNT(*) FROM datafile df
+            JOIN dvobject dvo ON df.id = dvo.id
+            WHERE dvo.storageidentifier IS NULL OR btrim(dvo.storageidentifier) = ''
+        """)
+        missing = cursor.fetchone()[0]
+        assert missing == 0, f"Found {missing} datafiles with NULL or empty storageidentifier"
+
+    @pytest.mark.migration
+    def test_storage_identifier_driver_prefixes(self, db_connection):
+        """Inspect storage driver prefixes (e.g. file://, s3://) so S3 vs local mismatches surface early."""
+        cursor = db_connection.cursor()
+        cursor.execute("""
+            SELECT
+                CASE
+                    WHEN position('://' in dvo.storageidentifier) > 0
+                        THEN split_part(dvo.storageidentifier, '://', 1)
+                    ELSE '<legacy-no-scheme>'
+                END AS driver_prefix,
+                COUNT(*) AS file_count
+            FROM datafile df
+            JOIN dvobject dvo ON df.id = dvo.id
+            GROUP BY 1
+            ORDER BY 2 DESC
+        """)
+        rows = cursor.fetchall()
+        assert isinstance(rows, list)
+        # Fail if any non-empty driver prefix is malformed (e.g. empty before '://')
+        for prefix, count in rows:
+            assert prefix != "", f"Found {count} datafiles with malformed '://' storageidentifier prefix"

@@ -19,13 +19,18 @@
     owner: '{{ dataverse.payara.user }}'
   when: (dataverse_lang_directory.stdout | trim) == ''
 
+- name: Check if default en_US Bundle.properties exists on remote host
+  ansible.builtin.stat:
+    path: "{{ lang_git_dir }}/en_US/Bundle.properties"
+  register: default_lang_bundle
+
 - name: Copy default bundle to the language directory if it was just created
   copy:
     src: "{{ lang_git_dir }}/en_US/Bundle.properties"
     dest: "{{ dataverse.language.lang_directory }}"
     owner: '{{ dataverse.payara.user }}'
     remote_src: yes
-  when: lookup('file', "{{ lang_git_dir }}/en_US/Bundle.properties", errors='ignore') is not none
+  when: default_lang_bundle.stat.exists | default(false)
 
 - name: Set Dataverse language file path if not set
   shell: "{{ payara_dir }}/bin/asadmin create-jvm-options -Ddataverse.lang.directory={{ dataverse.language.lang_directory }}"
@@ -57,11 +62,16 @@
     path: "{{ lang_git_dir }}/tmp.bak"
     state: absent
 
+- name: Check if existing tmp directory exists on remote host
+  ansible.builtin.stat:
+    path: "{{ lang_git_dir }}/tmp"
+  register: lang_tmp_dir
+
 - name: Backup existing tmp directory if it exists
   command: mv tmp tmp.bak
   args:
     chdir: "{{ lang_git_dir }}"
-  when: lookup('file', "{{ lang_git_dir }}/tmp", errors='ignore') is not none
+  when: lang_tmp_dir.stat.exists | default(false)
 
 - name: Remove old zip files in tmp.bak if they exist
   shell: "rm -f {{ lang_git_dir }}/tmp.bak/*.zip"

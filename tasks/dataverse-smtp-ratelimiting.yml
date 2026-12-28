@@ -59,8 +59,19 @@
 - name: configure rate limiting
   block:
     - name: get admin api token
-      shell: "sudo -u postgres psql -d dvndb -t -c \"SELECT tokenstring FROM apitoken, authenticateduser WHERE apitoken.authenticateduser_id = authenticateduser.id AND authenticateduser.useridentifier = 'dataverseAdmin';\""
-      register: admin_api_token
+      community.postgresql.postgresql_query:
+        login_host: '{{ db.postgres.host | default("localhost") }}'
+        login_port: '{{ db.postgres.port | default(5432) }}'
+        login_user: '{{ db.postgres.user }}'
+        login_password: '{{ db.postgres.pass }}'
+        db: '{{ db.postgres.name }}'
+        query: >
+          SELECT tokenstring
+          FROM apitoken, authenticateduser
+          WHERE apitoken.authenticateduser_id = authenticateduser.id
+            AND authenticateduser.useridentifier = 'dataverseAdmin'
+          LIMIT 1;
+      register: admin_api_token_query
       changed_when: false
 
     # 1. Default Tiers (via settings API)
@@ -69,10 +80,12 @@
         url: "http://localhost:8080/api/admin/settings/:RateLimitingDefaultCapacityTiers"
         method: PUT
         headers:
-          X-Dataverse-key: "{{ admin_api_token.stdout | trim }}"
+          X-Dataverse-key: "{{ admin_api_token_query.query_result[0].tokenstring | trim }}"
         body: "{{ dataverse_rate_limiting.default_capacity_tiers }}" # Pass the comma-separated string directly
         status_code: 200
-      when: dataverse_rate_limiting.default_capacity_tiers is defined
+      when:
+        - dataverse_rate_limiting.default_capacity_tiers is defined
+        - admin_api_token_query.query_result | length > 0
 
     # 2. Action-Specific Limits (DISABLED - requires API guide check)
     # The endpoint 'api/admin/requestLimit/capacity/{actions}/{tier}' is likely outdated.

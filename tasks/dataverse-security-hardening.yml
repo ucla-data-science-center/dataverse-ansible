@@ -1,72 +1,86 @@
 ---
+# Security hardening tasks.
+# Supports both top-level `dataverse_security` (used in group_vars/staging.yml and tasks/main.yml)
+# and nested `dataverse.security` for backwards compatibility.
+
+- name: resolve security hardening configuration
+  ansible.builtin.set_fact:
+    _dv_security: "{{ dataverse_security | default(dataverse.security | default({})) }}"
+
 - name: configure password complexity
-  debug:
+  ansible.builtin.debug:
     msg: "Configuring password complexity..."
 
-- name: set password validation regex
-  uri:
+- name: set password validation min length
+  ansible.builtin.uri:
     url: "http://localhost:8080/api/admin/settings/:PVMinLength"
     method: PUT
-    body: "{{ dataverse.security.password.min_length }}"
+    body: "{{ _dv_security.password.min_length | string }}"
     status_code: 200
-  when: dataverse.security.password.min_length is defined
+  when: _dv_security.password.min_length is defined
 
 - name: set password character rules
-  uri:
+  ansible.builtin.uri:
     url: "http://localhost:8080/api/admin/settings/:PVCharacterRules"
     method: PUT
-    body: "{{ dataverse.security.password.character_rules }}"
+    body: "{{ _dv_security.password.character_rules }}"
     status_code: 200
-  when: dataverse.security.password.character_rules is defined
+  when: _dv_security.password.character_rules is defined
 
 - name: set number of characteristics required
-  uri:
+  ansible.builtin.uri:
     url: "http://localhost:8080/api/admin/settings/:PVNumberOfCharacteristics"
     method: PUT
-    body: "{{ dataverse.security.password.number_of_characteristics }}"
+    body: "{{ _dv_security.password.number_of_characteristics | string }}"
     status_code: 200
-  when: dataverse.security.password.number_of_characteristics is defined
+  when: _dv_security.password.number_of_characteristics is defined
 
 - name: set password dictionary check
-  uri:
+  ansible.builtin.uri:
     url: "http://localhost:8080/api/admin/settings/:PVDictionaries"
     method: PUT
-    body: "{{ dataverse.security.password.dictionaries }}"
+    body: "{{ _dv_security.password.dictionaries }}"
     status_code: 200
-  when: dataverse.security.password.dictionaries is defined
+  when: _dv_security.password.dictionaries is defined
 
 # JVM Options for API Blocking (Requires Idempotency Check)
-- name: Check if blocked endpoints JVM option exists
-  shell: "{{ payara_dir }}/bin/asadmin list-jvm-options | grep -q 'Ddataverse.api.blocked.endpoints'"
-  register: has_blocked_endpoints
-  failed_when: false
-  changed_when: false
-
-- name: set blocked api endpoints (JVM)
-  shell: "{{ payara_dir }}/bin/asadmin create-jvm-options '-Ddataverse.api.blocked.endpoints={{ dataverse.security.blocked_endpoints }}'"
-  when: 
-    - dataverse.security.blocked_endpoints is defined 
-    - has_blocked_endpoints.rc != 0
-  notify: enable and restart payara
-
 - name: Check if blocked policy JVM option exists
-  shell: "{{ payara_dir }}/bin/asadmin list-jvm-options | grep -q 'Ddataverse.api.blocked.policy'"
+  ansible.builtin.shell: "{{ payara_dir }}/bin/asadmin list-jvm-options | grep -q 'Ddataverse.api.blocked.policy'"
   register: has_blocked_policy
   failed_when: false
   changed_when: false
 
 - name: set blocked api policy (JVM)
-  shell: "{{ payara_dir }}/bin/asadmin create-jvm-options '-Ddataverse.api.blocked.policy={{ dataverse.security.blocked_policy }}'"
-  when: 
-    - dataverse.security.blocked_policy is defined
+  ansible.builtin.shell: "{{ payara_dir }}/bin/asadmin create-jvm-options '-Ddataverse.api.blocked.policy={{ _dv_security.blocked_policy }}'"
+  register: set_blocked_policy_result
+  failed_when: "'already exists' not in set_blocked_policy_result.stderr and set_blocked_policy_result.rc != 0"
+  changed_when: set_blocked_policy_result.rc == 0
+  when:
+    - _dv_security.blocked_policy is defined
     - has_blocked_policy.rc != 0
+  notify: enable and restart payara
+
+- name: Check if blocked endpoints JVM option exists
+  ansible.builtin.shell: "{{ payara_dir }}/bin/asadmin list-jvm-options | grep -q 'Ddataverse.api.blocked.endpoints'"
+  register: has_blocked_endpoints
+  failed_when: false
+  changed_when: false
+
+- name: set blocked api endpoints (JVM)
+  ansible.builtin.shell: "{{ payara_dir }}/bin/asadmin create-jvm-options '-Ddataverse.api.blocked.endpoints={{ _dv_security.blocked_endpoints }}'"
+  register: set_blocked_endpoints_result
+  failed_when: "'already exists' not in set_blocked_endpoints_result.stderr and set_blocked_endpoints_result.rc != 0"
+  changed_when: set_blocked_endpoints_result.rc == 0
+  when:
+    - _dv_security.blocked_endpoints is defined
+    - has_blocked_endpoints.rc != 0
   notify: enable and restart payara
 
 # Session Timeout
 - name: set session timeout
-  uri:
+  ansible.builtin.uri:
     url: "http://localhost:8080/api/admin/settings/:LoginSessionTimeout"
     method: PUT
-    body: "{{ dataverse.security.session_timeout }}"
+    body: "{{ _dv_security.session_timeout | string }}"
     status_code: 200
-  when: dataverse.security.session_timeout is defined
+  when: _dv_security.session_timeout is defined

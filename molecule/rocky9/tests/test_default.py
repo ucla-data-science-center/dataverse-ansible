@@ -68,13 +68,33 @@ def test_dataverse_api_responding(host):
     cmd = host.run("curl -s http://localhost:8080/api/info/version")
     assert cmd.rc == 0
     assert "version" in cmd.stdout
-    assert "6.8" in cmd.stdout
+    assert "6.11" in cmd.stdout
 
 
-def test_solr_core_exists(host):
-    """Test Solr collection1 core exists."""
-    cmd = host.run("ls /usr/local/solr/server/solr/collection1")
-    assert cmd.rc == 0
+def test_solr_core_healthy(host):
+    """Test Solr collection1 core exists and responds OK to admin/ping."""
+    assert host.file("/usr/local/solr/server/solr/collection1/conf/lang").is_directory
+    cmd = host.run("curl -sf http://localhost:8983/solr/collection1/admin/ping")
+    assert cmd.rc == 0, f"Solr ping failed: {cmd.stdout} {cmd.stderr}"
+    assert '"status":"OK"' in cmd.stdout.replace(" ", "")
+
+
+def test_dataverse_search_working(host):
+    """Test Dataverse /api/search returns HTTP 200 and OK status (proves Payara <-> Solr integration)."""
+    cmd = host.run("curl -sf 'http://localhost:8080/api/search?q=*'")
+    assert cmd.rc == 0, f"/api/search failed: {cmd.stdout} {cmd.stderr}"
+    assert '"status":"OK"' in cmd.stdout.replace(" ", "")
+
+
+def test_ucla_licenses_and_metadata_blocks(host):
+    """Test licenses and core metadata blocks are loaded."""
+    lic = host.run("curl -sf http://localhost:8080/api/licenses")
+    assert lic.rc == 0, f"/api/licenses failed: {lic.stdout} {lic.stderr}"
+    assert "CC0" in lic.stdout
+
+    mb = host.run("curl -sf http://localhost:8080/api/metadatablocks")
+    assert mb.rc == 0, f"/api/metadatablocks failed: {mb.stdout} {mb.stderr}"
+    assert "citation" in mb.stdout
 
 
 def test_postgresql_database_exists(host):
