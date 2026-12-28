@@ -1,13 +1,13 @@
 # Dataverse Ansible Makefile
 #
 # Usage:
-#   make status ENV=tim        # Show environment status
-#   make deploy ENV=tim        # Full deploy (terraform + ansible)
-#   make test ENV=tim          # Run integration tests
-#   make rebuild ENV=tim       # Destroy, rebuild, restore DB, deploy, test
-#   make destroy ENV=tim       # Tear down everything
+#   make status ENV=staging        # Show environment status
+#   make deploy ENV=staging        # Full deploy (terraform + ansible)
+#   make test ENV=staging          # Run integration tests
+#   make rebuild ENV=staging       # Destroy, rebuild, restore DB, deploy, test
+#   make destroy ENV=staging       # Tear down everything
 #
-# Environments: tim (dev), jamie (test)
+# Environments: staging, prod, jamie (legacy test)
 #
 # Prerequisites:
 #   - terraform-dataverse repo cloned as sibling directory
@@ -18,17 +18,13 @@ SHELL := /bin/bash
 .PHONY: help status deploy provision ansible test destroy clean rebuild restore-db
 
 # Default environment
-ENV ?= tim
+ENV ?= staging
 
 # Paths - terraform-dataverse should be sibling to dataverse-ansible
 TERRAFORM_BASE := ../terraform-dataverse
 TERRAFORM_DIR := $(TERRAFORM_BASE)/environments/$(ENV)
 
-ifeq ($(ENV),tim)
-    GROUP_VARS := dev
-    INVENTORY := inventory-dev.yml
-    HOSTNAME := staging.ucladataverse.dev
-else ifeq ($(ENV),jamie)
+ifeq ($(ENV),jamie)
     GROUP_VARS := test
     INVENTORY := inventory-test.yml
     HOSTNAME := test.ucladataverse.dev
@@ -53,16 +49,16 @@ help: ## Show this help
 	@echo "Usage: make <target> ENV=<environment>"
 	@echo ""
 	@echo "$(YELLOW)Environments:$(NC)"
-	@echo "  tim    - Dev environment (staging.ucladataverse.dev)"
-	@echo "  jamie  - Test environment (test.ucladataverse.dev)"
+	@echo "  staging - Shared staging environment (staging.ucladataverse.dev)"
+	@echo "  prod    - Production environment (dataverse.ucla.edu)"
+	@echo "  jamie   - Legacy test environment (retiring into staging)"
 	@echo ""
 	@echo "$(YELLOW)Targets:$(NC)"
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "  $(GREEN)%-18s$(NC) %s\n", $$1, $$2}'
 	@echo ""
 	@echo "$(YELLOW)Examples:$(NC)"
-	@echo "  make rebuild ENV=tim              # Full destroy + rebuild + test"
-	@echo "  make test-smoke ENV=tim           # Quick smoke tests"
-	@echo "  make ssh ENV=tim                  # SSH to instance"
+	@echo "  make test-smoke ENV=staging       # Quick smoke tests"
+	@echo "  make ssh ENV=staging              # SSH to instance"
 
 # =============================================================================
 # BOOTSTRAP & DEPENDENCIES
