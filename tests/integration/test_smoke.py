@@ -322,6 +322,22 @@ class TestSecurityHardening:
             f"Public /api/admin/index should be blocked, got HTTP {response.status_code}"
         )
 
+    @pytest.mark.smoke
+    @pytest.mark.api
+    def test_matrix_param_admin_api_blocked(self, dataverse_url):
+        """Verify matrix-parameter paths like /api;x/admin/index/status cannot bypass Apache/Anubis."""
+        if "localhost" in dataverse_url or "127.0.0.1" in dataverse_url:
+            pytest.skip("Admin API is intentionally reachable on localhost")
+
+        response = requests.get(
+            f"{dataverse_url}/api;x/admin/index/status",
+            allow_redirects=False,
+            timeout=10,
+        )
+        assert response.status_code in [301, 302, 303, 400, 401, 403, 404], (
+            f"Matrix-param admin bypass should be blocked, got HTTP {response.status_code}"
+        )
+
 
 class TestS3Integration:
     """Tests for S3 storage integration."""

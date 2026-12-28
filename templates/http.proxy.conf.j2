@@ -92,6 +92,9 @@ Listen {{ apache.ssl.port }} https
   ErrorDocument 503 /503.html
   ProxyPassMatch ^/503.html$ !
   RewriteEngine On
+  # Reject URL path matrix parameters (e.g. /api;x/admin) before any proxy/routing rule can be bypassed
+  RewriteCond %{THE_REQUEST} \s[^\s?]*;
+  RewriteRule ^ - [F,L]
   RewriteCond /var/www/html/maintenance.enable -f
   RewriteCond %{REQUEST_URI} !^/503\.html$
   RewriteRule ^ - [R=503,L]

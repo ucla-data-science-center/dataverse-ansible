@@ -4,23 +4,25 @@ ignoreip = {{ fail2ban.ignoreip | default('127.0.0.1/8 ::1') }}
 bantime = {{ fail2ban.bantime | default('1h') }}
 findtime = {{ fail2ban.findtime | default('10m') }}
 maxretry = {{ fail2ban.maxretry | default(5) }}
-{% if ansible_os_family == "RedHat" %}
-backend = systemd
-{% endif %}
 
 [sshd]
 enabled = true
 port = ssh
+{% if ansible_os_family == "RedHat" %}
+backend = systemd
+{% endif %}
 maxretry = {{ fail2ban.sshd_maxretry | default(5) }}
 
 [apache-auth]
 enabled = true
+backend = auto
 port = http,https
 logpath = {{ '/var/log/httpd/*error_log' if ansible_os_family == 'RedHat' else '/var/log/apache2/*error.log' }}
 maxretry = 6
 
 [apache-badbots]
 enabled = true
+backend = auto
 port = http,https
 logpath = {{ '/var/log/httpd/*access_log' if ansible_os_family == 'RedHat' else '/var/log/apache2/*access.log' }}
 bantime = 24h
