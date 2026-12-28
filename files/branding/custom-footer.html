@@ -236,3 +236,13 @@
         }
     }
 </style>
+
+<script>
+(function() {
+    var links = document.querySelectorAll('#navbarFixed a[href*="uclalibrary.atlassian.net"]');
+    for (var i = 0; i < links.length; i++) {
+        links[i].setAttribute('target', '_blank');
+        links[i].setAttribute('rel', 'noopener noreferrer');
+    }
+})();
+</script>

@@ -81,6 +81,12 @@ dataverse:
        value: " UC Regents"
      - setting: InstallationName
        value: "UCLA Dataverse"
+     - setting: NavbarSupportUrl
+       value: "https://uclalibrary.atlassian.net/servicedesk/customer/portal/5/group/13/create/46"
+  banner:
+    enabled: false
+    dismissible_by_user: false
+    message: ""
   root:
     name: "UCLA Dataverse"
     affiliation: "UCLA Library"
@@ -550,5 +556,8 @@ anubis:
   enabled: false
   version: "1.29.1"
   bind: "127.0.0.1:8923"
-  target: "http://127.0.0.1:8080"
+  internal_port: 8008
+  target: "http://127.0.0.1:8008"
   difficulty: 4
+  webmaster_email: "datascience@library.ucla.edu"
+  og_passthrough: true

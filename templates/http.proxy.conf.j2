@@ -191,7 +191,7 @@ Listen {{ apache.ssl.port }} https
   ProxyPassReverse /shib.xhtml http://localhost:8080/shib.xhtml
 {% endif %}
 
-  # Route public HTML traffic through Anubis proof-of-work bot firewall -> Payara
+  # Route public HTML traffic through Anubis proof-of-work bot firewall -> internal Apache (mod_remoteip + AJP) -> Payara
   ProxyPass / http://{{ anubis.bind | default('127.0.0.1:8923') }}/
   ProxyPassReverse / http://{{ anubis.bind | default('127.0.0.1:8923') }}/
 {% elif apache.use_ajp %}
@@ -206,3 +206,66 @@ Listen {{ apache.ssl.port }} https
 
 
 </VirtualHost>
+
+{% if use_ssl_in_template %}
+# Explicit HTTP -> HTTPS redirect (preserves /.well-known/acme-challenge/ for certbot renewals)
+<VirtualHost *:{{ apache.port }}>
+  ServerName {{ servername }}
+  RewriteEngine On
+  RewriteCond %{REQUEST_URI} !^/\.well-known/acme-challenge/
+  RewriteRule ^/(.*)$ https://{{ servername }}/$1 [R=301,L]
+</VirtualHost>
+{% endif %}
+
+{% if anubis is defined and (anubis.enabled | default(false) | bool) %}
+# Internal localhost-only vhost behind Anubis:
+# Restores real client IP via mod_remoteip (so Payara sees the true client IP for IP groups,
+# logs, and localhost-only admin enforcement instead of 127.0.0.1) and forwards over AJP.
+# Port 8008 is in standard SELinux http_port_t on Rocky/RHEL 9.
+Listen 127.0.0.1:{{ anubis.internal_port | default(8008) }}
+<VirtualHost 127.0.0.1:{{ anubis.internal_port | default(8008) }}>
+  ServerName {{ servername }}
+
+  <IfModule remoteip_module>
+    RemoteIPHeader X-Real-IP
+    RemoteIPTrustedProxy 127.0.0.1
+  </IfModule>
+
+  ProxyPreserveHost On
+{% if use_ssl_in_template or apache.behind_ssl_reverse_proxy %}
+  RequestHeader set X-Forwarded-Proto "https"
+{% endif %}
+
+  # Belt-and-suspenders protection inside the Anubis backend vhost
+  RewriteEngine On
+  RewriteCond %{THE_REQUEST} \s[^\s?]*;
+  RewriteRule ^ - [F,L]
+
+{% if apache.block.admin == true %}
+  ProxyPassMatch ^/api/admin !
+  RedirectMatch ^/api/admin(.*) /
+  ProxyPassMatch ^/api/v1/admin !
+  RedirectMatch ^/api/v1/admin(.*) /
+{% endif %}
+{% if apache.block.destroy == true %}
+  ProxyPassMatch /api/datasets/[^/]*/destroy !
+  RedirectMatch ^/api/datasets/[^/]*/destroy(.*) /
+{% endif %}
+{% if apache.block.sword == true %}
+  ProxyPassMatch ^/dvn/api/data-deposit !
+  RedirectMatch ^/dvn/api/data-deposit(.*) /
+{% endif %}
+{% if apache.block.builtin_users == true %}
+  ProxyPassMatch ^/api/builtin-users !
+  RedirectMatch ^/api/builtin-users(.*) /
+{% endif %}
+
+{% if apache.use_ajp %}
+  ProxyPass / ajp://localhost:8009/
+  ProxyPassReverse / ajp://localhost:8009/
+{% else %}
+  ProxyPass / http://localhost:8080/
+  ProxyPassReverse / http://localhost:8080/
+{% endif %}
+</VirtualHost>
+{% endif %}
