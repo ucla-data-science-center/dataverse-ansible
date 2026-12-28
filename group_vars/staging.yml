@@ -65,15 +65,7 @@ dataverse_use_ssl: false  # TODO: Enable after configuring Let's Encrypt (#13)
 dataverse_use_shib: false  # TODO: Enable for SSO (#11)
 dataverse_enable_telemetry: false
 
-# =============================================================================
-# DOI / PERSISTENT IDENTIFIERS
-# =============================================================================
-
-# Use DataCite test environment for staging
-dataverse_doi_provider: datacite  # Options: datacite, ezid, fake, none
-dataverse_doi_authority: "10.80343"  # DataCite test prefix - REPLACE with UCLA's prefix
-dataverse_doi_username: ""  # TODO: Add to ansible-vault
-dataverse_doi_password: ""  # TODO: Add to ansible-vault
+# DOI / PID settings are configured below under dataverse.pid and dataverse.doi (FAKE on staging).
 
 # =============================================================================
 # EMAIL / SMTP
@@ -207,6 +199,12 @@ dataverse:
         value: " UC Regents"
       - setting: InstallationName
         value: "UCLA Dataverse"
+      - setting: NavbarSupportUrl
+        value: "https://uclalibrary.atlassian.net/servicedesk/customer/portal/5/group/13/create/46"
+  banner:
+    enabled: true
+    dismissible_by_user: false
+    message: '<strong>Staging site — for testing only.</strong> Deposit research data at <a href="https://dataverse.ucla.edu">dataverse.ucla.edu</a>.'
   language:
     enabled: true
     languages:
@@ -505,6 +503,9 @@ anubis:
   enabled: true
   version: "1.29.1"
   bind: "127.0.0.1:8923"
-  target: "http://127.0.0.1:8080"
+  internal_port: 8008
+  target: "http://127.0.0.1:8008"
   difficulty: 4
   cookie_domain: "staging.ucladataverse.dev"
+  webmaster_email: "datascience@library.ucla.edu"
+  og_passthrough: true

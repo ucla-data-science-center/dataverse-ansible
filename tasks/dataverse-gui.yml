@@ -74,3 +74,48 @@
     body: "{{ item.value }}"
     status_code: 200
   with_items: '{{ dataverse.branding.otherSettings }}'
+
+- name: Configure Dataverse announcement banner (idempotent)
+  when:
+    - dataverse.banner is defined
+    - dataverse.banner.enabled | default(false) | bool
+    - (dataverse.banner.message | default('') | length) > 0
+  block:
+    - name: Check existing active banner messages
+      uri:
+        url: http://localhost:8080/api/bannerMessage
+        method: GET
+        return_content: true
+        status_code: 200
+      register: existing_banners
+
+    - name: Read configured Dataverse languages for banner locale
+      uri:
+        url: http://localhost:8080/api/admin/settings/:Languages
+        method: GET
+        return_content: true
+        status_code: [200, 404]
+      register: dv_languages_resp
+
+    - name: Determine supported banner locale
+      set_fact:
+        banner_locale: >-
+          {%- if dv_languages_resp.status == 200 and (dv_languages_resp.json.data.message | default('') | length) > 0 -%}
+            {{ (dv_languages_resp.json.data.message | from_json)[0].locale | default('en') }}
+          {%- else -%}
+            en
+          {%- endif -%}
+
+    - name: Create announcement banner if not already active
+      uri:
+        url: http://localhost:8080/api/admin/bannerMessage
+        method: POST
+        body_format: json
+        body:
+          dismissibleByUser: "{{ 'true' if (dataverse.banner.dismissible_by_user | default(false) | bool) else 'false' }}"
+          messageTexts:
+            - lang: "{{ banner_locale | trim }}"
+              message: "{{ dataverse.banner.message }}"
+        status_code: 200
+      when: >-
+        (existing_banners.json.data | default([]) | selectattr('message', 'equalto', dataverse.banner.message) | list | length) == 0

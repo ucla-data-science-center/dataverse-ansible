@@ -1,7 +1,28 @@
 # Managed by Ansible (dataverse-ansible/templates/anubis_dataverse_policy.yaml.j2)
 # Dataverse-safe Anubis bot policy:
+# - Belt-and-suspenders DENY on /api.../admin and /api.../builtin-users
 # - Explicitly ALLOW programmatic research endpoints (/api, /oai, /robots.txt, /.well-known, /503.html, /branding)
 # - Challenge aggressive headless scrapers / Mozilla browser traffic per Anubis defaults
+# - UCLA Library DSC institutional notice (impressum) on the verification screen
+
+impressum:
+  footer: 'UCLA Dataverse — UCLA Library Data Science Center &middot; Need help? <a href="https://uclalibrary.atlassian.net/servicedesk/customer/portal/5/group/13/create/46">Contact Support</a>'
+  page:
+    title: About UCLA Dataverse Automated Browser Verification
+    body: >-
+      <p>UCLA Dataverse uses brief automated browser verification to protect research datasets from
+      aggressive automated scrapers.</p>
+      <p>Programmatic access for scripts and harvesters is always available directly via the
+      <a href="/api/info/version">Dataverse API</a> and OAI-PMH endpoints without a browser challenge.</p>
+      <p>If you experience any issue accessing data, contact the UCLA Library Data Science Center at
+      <a href="mailto:datascience@library.ucla.edu">datascience@library.ucla.edu</a> or via our
+      <a href="https://uclalibrary.atlassian.net/servicedesk/customer/portal/5/group/13/create/46">Support Portal</a>.</p>
+
+openGraph:
+  enabled: true
+  considerHost: false
+  ttl: 24h
+
 bots:
   - name: deny-dataverse-admin-and-builtin-users
     path_regex: ^/api[^?]*/(admin|builtin-users)(/|$)
