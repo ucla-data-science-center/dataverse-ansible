@@ -5,16 +5,44 @@
  * UCLA Brand Colors:
  * - UCLA Blue: #2774AE
  * - UCLA Gold: #FFD100
- * - UCLA Dark Blue: #003B5C
+ * - UCLA Darkest Blue: #003B5C
  * - UCLA Darker Blue: #00263E
  */
 
 /* ==========================================================================
-   Base Typography
+   Base Typography & Accessibility (Skip Link)
    ========================================================================== */
 
 body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* Restore visible keyboard skip link above fixed UCLA utility bar & navbar (WCAG 2.4.7) */
+a.sr-only[href="#content"]:focus,
+a.sr-only-focusable[href="#content"]:focus {
+    position: fixed !important;
+    top: 6px !important;
+    left: 8px !important;
+    z-index: 10000 !important;
+    width: auto !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 10px 14px !important;
+    clip: auto !important;
+    clip-path: none !important;
+    overflow: visible !important;
+    white-space: normal !important;
+    background: #FFFFFF !important;
+    color: #003B5C !important;
+    font-weight: 600 !important;
+    text-decoration: underline !important;
+    outline: 3px solid #003B5C !important;
+    outline-offset: 2px !important;
+    border-radius: 4px !important;
+}
+
+#content {
+    scroll-margin-top: 110px;
 }
 
 /* ==========================================================================
@@ -58,13 +86,27 @@ a:focus {
 
 .navbar-default {
     background-color: #FFFFFF;
+    background-image: none !important;
     border-bottom: 1px solid #E5E5E5;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
     min-height: 64px;
 }
 
-.navbar-default .navbar-brand,
-#navbarFixed .navbar-brand {
+/* Dataverse renders custom logo directly as <img class="navbar-brand custom-logo"> */
+#navbarFixed img.navbar-brand.custom-logo,
+.navbar-default img.navbar-brand.custom-logo {
+    display: block !important;
+    height: 36px !important;
+    max-height: 36px !important;
+    width: auto !important;
+    max-width: calc(100vw - 88px);
+    padding: 0 !important;
+    margin: 14px 15px 14px 0 !important;
+}
+
+/* Fallback if navbar-brand wraps an inner img */
+.navbar-default a.navbar-brand,
+#navbarFixed a.navbar-brand {
     display: flex !important;
     align-items: center !important;
     height: 64px !important;
@@ -72,40 +114,52 @@ a:focus {
     padding: 0 15px 0 0 !important;
 }
 
-.navbar-default .navbar-brand img,
-#navbarFixed .navbar-brand img {
+.navbar-default a.navbar-brand img,
+#navbarFixed a.navbar-brand img {
     display: block;
-    height: 30px;
+    height: 36px;
     width: auto;
-    max-height: 30px;
+    max-height: 36px;
     margin: 0 !important;
 }
 
 #navbarFixed .navbar-nav > li > form,
+#navbarFixed .navbar-nav > li > form.navbar-form-link,
 #navbarFixed .navbar-nav > form {
     margin: 0 !important;
     padding: 0 !important;
     border: 0 !important;
 }
 
+@media (min-width: 768px) {
+    #navbarFixed .navbar-nav > li > a,
+    #navbarFixed .navbar-nav > li > button,
+    #navbarFixed .navbar-nav > li > form > a,
+    #navbarFixed .navbar-nav > li > form > button,
+    #navbarFixed .navbar-nav > li > form.navbar-form-link > a,
+    #navbarFixed .navbar-nav > form > a,
+    #navbarFixed .navbar-nav > form > button,
+    #navbarFixed [id$="headerSupportLink"] {
+        display: block !important;
+        padding: 22px 15px !important;
+        margin: 0 !important;
+        height: 64px !important;
+        line-height: 20px !important;
+        font-size: 14px !important;
+        font-weight: 500 !important;
+        color: #333333 !important;
+        background: transparent !important;
+        border: 0 !important;
+        text-decoration: none !important;
+        box-shadow: none !important;
+    }
+}
+
 #navbarFixed .navbar-nav > li > a,
-#navbarFixed .navbar-nav > li > button,
-#navbarFixed .navbar-nav > li > form > a,
-#navbarFixed .navbar-nav > li > form > button,
-#navbarFixed .navbar-nav > form > a,
-#navbarFixed .navbar-nav > form > button,
+#navbarFixed .navbar-nav > li > form.navbar-form-link > a,
 #navbarFixed [id$="headerSupportLink"] {
-    display: block !important;
-    padding: 22px 15px !important;
-    margin: 0 !important;
-    line-height: 20px !important;
-    font-size: 14px !important;
-    font-weight: 500 !important;
     color: #333333 !important;
-    background: transparent !important;
-    border: 0 !important;
-    text-decoration: none !important;
-    box-shadow: none !important;
+    font-weight: 500 !important;
 }
 
 #navbarFixed .navbar-nav > li > a:hover,
@@ -116,10 +170,8 @@ a:focus {
 #navbarFixed .navbar-nav > li > form > a:focus,
 #navbarFixed .navbar-nav > li > form > button:hover,
 #navbarFixed .navbar-nav > li > form > button:focus,
-#navbarFixed .navbar-nav > form > a:hover,
-#navbarFixed .navbar-nav > form > a:focus,
-#navbarFixed .navbar-nav > form > button:hover,
-#navbarFixed .navbar-nav > form > button:focus,
+#navbarFixed .navbar-nav > li > form.navbar-form-link > a:hover,
+#navbarFixed .navbar-nav > li > form.navbar-form-link > a:focus,
 #navbarFixed [id$="headerSupportLink"]:hover,
 #navbarFixed [id$="headerSupportLink"]:focus {
     color: #2774AE !important;
@@ -129,8 +181,8 @@ a:focus {
 .navbar-default .navbar-nav > .open > a,
 .navbar-default .navbar-nav > .open > a:hover,
 .navbar-default .navbar-nav > .open > a:focus {
-    background-color: #F5F5F5;
-    color: #2774AE;
+    background-color: #F5F5F5 !important;
+    color: #2774AE !important;
 }
 
 /* ==========================================================================
@@ -142,23 +194,23 @@ a:focus {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
-#ucla-homepage h2 {
+#ucla-homepage h1 {
     color: #003B5C;
-    font-size: 32px;
+    font-size: 34px;
     font-weight: 600;
     margin-top: 0;
-    margin-bottom: 16px;
+    margin-bottom: 12px;
+}
+
+#ucla-homepage h2 {
+    color: #003B5C;
+    font-size: 24px;
+    font-weight: 600;
+    margin-top: 24px;
+    margin-bottom: 14px;
 }
 
 #ucla-homepage h3 {
-    color: #003B5C;
-    font-size: 22px;
-    font-weight: 600;
-    margin-top: 32px;
-    margin-bottom: 16px;
-}
-
-#ucla-homepage h4 {
     color: #333333;
     font-size: 18px;
     font-weight: 600;
@@ -166,18 +218,17 @@ a:focus {
 
 #ucla-homepage .lead {
     font-size: 18px;
-    color: #555555;
+    color: #444444;
     line-height: 1.6;
+    margin-bottom: 8px;
 }
 
-/* Inline links in body prose need a non-color cue (1.4.1 Use of Color) --
-   color alone doesn't distinguish them from surrounding text for users who
-   can't perceive the blue/gray hue difference. */
+/* Inline links in body prose need a non-color cue (WCAG 1.4.1) */
 #ucla-homepage .lead a {
     text-decoration: underline;
 }
 
-/* Welcome wells */
+/* Welcome / Deposit / Help wells */
 .leadContent .customWell {
     background-color: #FFFFFF !important;
     background-image: none !important;
@@ -188,36 +239,63 @@ a:focus {
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
 }
 
-.leadContent .customWell h3 {
+#ucla-homepage .leadContent .customWell h2 {
     margin-top: 0;
+    margin-bottom: 14px;
     color: #003B5C;
 }
 
 .leadContent ol {
     padding-left: 20px;
-    margin: 16px 0;
+    margin: 14px 0;
 }
 
 .leadContent ol li {
-    margin-bottom: 10px;
+    margin-bottom: 8px;
     line-height: 1.5;
+}
+
+.leadContent .depositHint {
+    font-size: 14px;
+    color: #444444;
+    margin: 14px 0 18px;
+}
+
+.leadContent .depositActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 0;
+}
+
+.leadContent .helpDesc {
+    color: #555555;
+    font-size: 14px;
 }
 
 /* Search section */
 .uclaSearch .searchContainer {
-    margin: 24px 0 32px;
+    margin: 20px 0 28px;
     padding: 28px 32px;
     background: linear-gradient(135deg, #2774AE 0%, #003B5C 100%);
     border-radius: 8px;
 }
 
-#ucla-homepage .uclaSearch h3 {
+#ucla-homepage .uclaSearch h2 {
     margin-top: 0;
-    margin-bottom: 16px;
+    margin-bottom: 8px;
     color: #FFFFFF;
     font-weight: 600;
     font-size: 24px;
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.uclaSearch .searchLabel {
+    display: block;
+    color: #FFFFFF;
+    font-size: 15px;
+    font-weight: 500;
+    margin-bottom: 10px;
 }
 
 .uclaSearch .searchActionRow {
@@ -230,6 +308,7 @@ a:focus {
 .uclaSearch .input-group {
     display: flex;
     flex: 1 1 360px;
+    min-width: 0;
     width: auto;
     max-width: 680px;
 }
@@ -241,6 +320,7 @@ a:focus {
 
 .uclaSearch .form-control {
     flex: 1 1 auto;
+    min-width: 0;
     width: 100%;
     height: 48px;
     font-size: 16px;
@@ -248,11 +328,15 @@ a:focus {
     border-radius: 4px 0 0 4px;
 }
 
-/* This box sits on a dark blue gradient -- the global dark-blue focus outline
-   below would be invisible here, so use gold instead (3.43:1+ against both
-   gradient stops, well past the 3:1 non-text contrast minimum). */
+/* Darker placeholder for WCAG AA 4.5:1 contrast on white (#666 = 5.74:1) */
+#ucla-search-input::placeholder {
+    color: #666666;
+    opacity: 1;
+}
+
 .uclaSearch .form-control:focus {
-    outline-color: #FFD100;
+    outline: 2px solid #FFD100;
+    outline-offset: 1px;
 }
 
 #ucla-homepage .uclaSearch .input-group-btn .btn {
@@ -276,6 +360,8 @@ a:focus {
     background-image: none !important;
     border-color: #E5BC00 !important;
     color: #003B5C !important;
+    outline: 2px solid #FFFFFF;
+    outline-offset: 2px;
 }
 
 #ucla-homepage .uclaSearch .btn-ucla-browse {
@@ -305,16 +391,29 @@ a:focus {
     outline-offset: 2px;
 }
 
-/* Browse section */
-.browseSection {
-    margin: 40px 0;
-    padding: 24px 0;
+.uclaSearch .searchHelper {
+    margin: 12px 0 0;
+    color: #FFFFFF;
+    font-size: 14px;
 }
 
-/* Featured collections panels */
+.uclaSearch .searchHelper a {
+    color: #FFFFFF;
+    font-weight: 600;
+    text-decoration: underline;
+}
+
+.uclaSearch .searchHelper a:hover,
+.uclaSearch .searchHelper a:focus {
+    color: #FFFFFF;
+    outline: 2px solid #FFD100;
+    outline-offset: 2px;
+}
+
+/* Featured / Recently Added collections panels */
 .featuredDataverses {
-    margin-top: 32px;
-    margin-bottom: 32px;
+    margin-top: 28px;
+    margin-bottom: 24px;
 }
 
 .featuredDataverses .featuredHeader {
@@ -326,17 +425,18 @@ a:focus {
     margin-bottom: 16px;
 }
 
-.featuredDataverses .featuredHeader h3 {
+#ucla-homepage .featuredDataverses .featuredHeader h2 {
+    margin: 0 0 4px;
+}
+
+.featuredDataverses .featuredSubtitle {
     margin: 0;
+    color: #555555;
+    font-size: 14px;
 }
 
 .featuredDataverses .featuredBrowseAll {
     font-weight: 600;
-    text-decoration: none;
-}
-
-.featuredDataverses .featuredBrowseAll:hover,
-.featuredDataverses .featuredBrowseAll:focus {
     text-decoration: underline;
 }
 
@@ -389,17 +489,23 @@ a:focus {
     text-decoration: underline;
 }
 
+.featuredDataverses .panel-title a:focus {
+    outline: 2px solid #FFD100;
+    outline-offset: 2px;
+    text-decoration: underline;
+}
+
 .featuredDataverses .panel-body {
     flex: 1 1 auto;
     padding: 20px;
     min-height: 100px;
-    color: #555555;
+    color: #444444;
     line-height: 1.5;
 }
 
 /* Deposit banner */
 .depositBanner {
-    margin-top: 16px;
+    margin-top: 12px;
     margin-bottom: 32px;
 }
 
@@ -413,15 +519,18 @@ a:focus {
     padding: 20px 24px;
 }
 
-.depositBanner .alert-info h4 {
+#ucla-homepage .depositBanner .alert-info h2 {
     color: #003B5C;
+    font-size: 20px;
     margin-top: 0;
     margin-bottom: 8px;
 }
 
-.depositBanner .alert-link {
-    color: #2774AE;
+/* Darkest blue (#003B5C on #E8F4F8 = 10.6:1) + underline (WCAG 1.4.1 & 1.4.3) */
+#ucla-homepage .depositBanner .alert-link {
+    color: #003B5C;
     font-weight: 600;
+    text-decoration: underline;
 }
 
 /* ==========================================================================
@@ -480,25 +589,21 @@ table[id$='resultsTable'] td > div.fileResult {
 }
 
 /* ==========================================================================
-   Forms
+   Forms & Focus Indicators (Bootstrap + PrimeFaces)
    ========================================================================== */
 
-/* Global focus indicator: was a 15%-opacity box-shadow that composited to
-   near-invisible on both white and blue backgrounds (1.4.11 Non-text
-   Contrast failure, ~1.15:1). Solid outline is opaque and doesn't depend
-   on what's behind it. #003B5C on white = 11.8:1, clears both the 3:1
-   non-text minimum and the 4.5:1 text minimum with room to spare. */
-.form-control:focus {
+.form-control:focus,
+input.ui-inputfield:focus,
+textarea.ui-inputfield:focus {
     border-color: #2774AE;
     outline: 2px solid #003B5C;
-    outline-offset: 1px;
+    outline-offset: 2px;
 }
 
 /* ==========================================================================
    Custom Icon Colors - UCLA Theme
    ========================================================================== */
 
-/* Override Dataverse collection icon color from orange to UCLA blue */
 .icon-dataverse,
 .text-dataverse {
     color: #2774AE !important;
@@ -508,7 +613,6 @@ table[id$='resultsTable'] td > div.fileResult {
     background-color: #2774AE !important;
 }
 
-/* Keep dataset icon as UCLA dark blue */
 .icon-dataset,
 .text-dataset {
     color: #003B5C !important;
@@ -518,7 +622,6 @@ table[id$='resultsTable'] td > div.fileResult {
     background-color: #003B5C !important;
 }
 
-/* File icon stays grey but adjust to match our palette */
 .icon-file,
 .text-file {
     color: #757575 !important;
@@ -529,9 +632,10 @@ table[id$='resultsTable'] td > div.fileResult {
 }
 
 /* ==========================================================================
-   Hide default Dataverse footer (using custom)
+   Hide default Dataverse footer (actual DOM element is <div id="dvfooter">)
    ========================================================================== */
 
+#dvfooter,
 footer#dvfooter {
     display: none !important;
 }
@@ -541,9 +645,6 @@ footer#dvfooter {
    ========================================================================== */
 
 .ucla-blue { color: #2774AE; }
-/* Dark-background use only -- #FFD100 text on white/light backgrounds is
-   ~1.5:1, a severe contrast failure. Safe on #2774AE/#003B5C (this file's
-   dark blues), not safe elsewhere. */
 .ucla-gold { color: #FFD100; }
 .ucla-dark-blue { color: #003B5C; }
 .bg-ucla-blue { background-color: #2774AE; color: #FFFFFF; }
@@ -554,20 +655,36 @@ footer#dvfooter {
    Responsive
    ========================================================================== */
 
-@media (max-width: 768px) {
-    #ucla-homepage h2 {
+@media (max-width: 767px) {
+    #navbarFixed img.navbar-brand.custom-logo,
+    .navbar-default img.navbar-brand.custom-logo {
+        height: 28px !important;
+        max-height: 28px !important;
+        margin: 18px 12px 18px 15px !important;
+    }
+
+    #ucla-homepage h1 {
         font-size: 26px;
     }
 
-    #ucla-homepage h3 {
+    #ucla-homepage h2 {
         font-size: 20px;
+    }
+
+    .uclaSearch .searchContainer {
+        padding: 20px;
+    }
+
+    .uclaSearch .input-group {
+        flex-basis: 100%;
+        max-width: 100%;
+    }
+
+    #ucla-homepage .uclaSearch .btn-ucla-browse {
+        width: 100%;
     }
 
     .featuredDataverses .panel-body {
         min-height: auto;
-    }
-
-    .uclaSearch .searchContainer {
-        padding: 24px;
     }
 }
