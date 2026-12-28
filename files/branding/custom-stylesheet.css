@@ -261,7 +261,46 @@ a:focus {
     margin: 40px 0;
 }
 
+.featuredDataverses .featuredHeader {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.featuredDataverses .featuredHeader h3 {
+    margin: 0;
+}
+
+.featuredDataverses .featuredBrowseAll {
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.featuredDataverses .featuredBrowseAll:hover,
+.featuredDataverses .featuredBrowseAll:focus {
+    text-decoration: underline;
+}
+
+.featuredDataverses .featuredGrid {
+    display: flex;
+    flex-wrap: wrap;
+    width: 100%;
+    clear: both;
+}
+
+.featuredDataverses .featuredCol {
+    display: flex;
+    margin-bottom: 24px;
+}
+
 .featuredDataverses .panel {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    margin-bottom: 0;
     border: 1px solid #E5E5E5;
     border-radius: 8px;
     overflow: hidden;
@@ -294,6 +333,7 @@ a:focus {
 }
 
 .featuredDataverses .panel-body {
+    flex: 1 1 auto;
     padding: 20px;
     min-height: 100px;
     color: #555555;

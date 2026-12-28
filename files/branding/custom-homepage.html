@@ -80,44 +80,23 @@
         </div>
     </div>
 
-    <!-- Featured Collections -->
+    <!-- Featured Collections (populated from Dataverse Featured Items API, falling back to recent public collections) -->
     <div class="row featuredDataverses">
-        <div class="col-sm-12">
+        <div class="col-sm-12 featuredHeader">
             <h3>Featured Collections</h3>
+            <a href="/dataverse/ucla" class="featuredBrowseAll">Browse all collections &rarr;</a>
         </div>
-        <div class="col-md-4">
-            <div class="panel panel-default">
-                <div class="panel-heading">
-                    <h4 class="panel-title">
-                        <a href="/dataverse/ucla">Browse All</a>
-                    </h4>
-                </div>
-                <div class="panel-body">
-                    Explore all publicly available research datasets from UCLA researchers across all disciplines.
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="panel panel-default">
-                <div class="panel-heading">
-                    <h4 class="panel-title">
-                        <a href="https://www.library.ucla.edu/about/about-ucla-library/data-science-center/research-data-management" target="_blank">Data Management</a>
-                    </h4>
-                </div>
-                <div class="panel-body">
-                    Learn about research data management best practices, data management plans, and UCLA data policies.
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="panel panel-default">
-                <div class="panel-heading">
-                    <h4 class="panel-title">
-                        <a href="https://www.library.ucla.edu/about/about-ucla-library/data-science-center" target="_blank">Data Science Center</a>
-                    </h4>
-                </div>
-                <div class="panel-body">
-                    Visit the UCLA Library Data Science Center for workshops, consultations, and research support.
+        <div id="ucla-featured-collections" class="featuredGrid">
+            <div class="col-md-4 featuredCol">
+                <div class="panel panel-default">
+                    <div class="panel-heading">
+                        <h4 class="panel-title">
+                            <a href="/dataverse/ucla">Browse All Collections</a>
+                        </h4>
+                    </div>
+                    <div class="panel-body">
+                        Explore all publicly available research datasets from UCLA researchers across all disciplines.
+                    </div>
                 </div>
             </div>
         </div>
@@ -155,4 +134,112 @@ document.getElementById('ucla-search-input').addEventListener('keypress', functi
         uclaSearch();
     }
 });
+
+(function loadFeaturedCollections() {
+    var container = document.getElementById('ucla-featured-collections');
+    if (!container || typeof fetch !== 'function') {
+        return;
+    }
+
+    function truncateText(text, maxLen) {
+        if (!text) return '';
+        var clean = String(text).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+        if (clean.length <= maxLen) return clean;
+        return clean.slice(0, maxLen).replace(/\s+\S*$/, '') + '\u2026';
+    }
+
+    function buildCard(title, href, description) {
+        var col = document.createElement('div');
+        col.className = 'col-md-4 featuredCol';
+
+        var panel = document.createElement('div');
+        panel.className = 'panel panel-default';
+
+        var heading = document.createElement('div');
+        heading.className = 'panel-heading';
+
+        var h4 = document.createElement('h4');
+        h4.className = 'panel-title';
+
+        var link = document.createElement('a');
+        link.href = href;
+        link.textContent = title;
+        h4.appendChild(link);
+        heading.appendChild(h4);
+
+        var body = document.createElement('div');
+        body.className = 'panel-body';
+        body.textContent = description || 'Explore datasets in this UCLA Dataverse collection.';
+
+        panel.appendChild(heading);
+        panel.appendChild(body);
+        col.appendChild(panel);
+        return col;
+    }
+
+    function renderCards(cards) {
+        if (!cards.length) return;
+        container.textContent = '';
+        cards.forEach(function(c) {
+            container.appendChild(buildCard(c.title, c.href, c.description));
+        });
+    }
+
+    function mapFeaturedItems(items) {
+        var cards = [];
+        items.forEach(function(item) {
+            if (item.type === 'dataverse' && item.dvObjectIdentifier) {
+                cards.push({
+                    title: item.dvObjectDisplayName || item.dvObjectIdentifier,
+                    href: '/dataverse/' + encodeURIComponent(item.dvObjectIdentifier),
+                    description: truncateText(item.content, 150)
+                });
+            } else if (item.type === 'dataset' && item.dvObjectIdentifier) {
+                cards.push({
+                    title: item.dvObjectDisplayName || item.dvObjectIdentifier,
+                    href: '/dataset.xhtml?persistentId=' + encodeURIComponent(item.dvObjectIdentifier),
+                    description: truncateText(item.content, 150)
+                });
+            } else if (item.type === 'custom' && item.content) {
+                cards.push({
+                    title: 'Featured Highlight',
+                    href: '/dataverse/ucla',
+                    description: truncateText(item.content, 150)
+                });
+            }
+        });
+        return cards.slice(0, 6);
+    }
+
+    fetch('/api/v1/dataverses/ucla/featuredItems')
+        .then(function(r) { return r.ok ? r.json() : null; })
+        .then(function(payload) {
+            var featured = (payload && Array.isArray(payload.data)) ? mapFeaturedItems(payload.data) : [];
+            if (featured.length > 0) {
+                renderCards(featured);
+                return null;
+            }
+            return fetch('/api/v1/search?q=*&type=dataverse&per_page=8&sort=date&order=desc')
+                .then(function(r) { return r.ok ? r.json() : null; });
+        })
+        .then(function(searchPayload) {
+            if (!searchPayload || !searchPayload.data || !Array.isArray(searchPayload.data.items)) {
+                return;
+            }
+            var cards = searchPayload.data.items
+                .filter(function(item) { return item.identifier && item.identifier !== 'ucla'; })
+                .slice(0, 6)
+                .map(function(item) {
+                    return {
+                        title: item.name || item.identifier,
+                        href: '/dataverse/' + encodeURIComponent(item.identifier),
+                        description: truncateText(item.description, 150)
+                    };
+                });
+            renderCards(cards);
+        })
+        .catch(function() {
+            // Keep default fallback card on network error
+        });
+})();
 </script>
