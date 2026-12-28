@@ -360,9 +360,10 @@ class TestS3Integration:
     @pytest.mark.slow
     def test_file_download_retrievable(self, api_session, dataverse_url):
         """Verify at least one published unrestricted file actually downloads bytes (not 404)."""
+        max_full_download_bytes = 10 * 1024 * 1024  # 10 MB cap to keep smoke tests fast
         response = api_session.get(
             f"{dataverse_url}/api/search",
-            params={"q": "*", "type": "file", "per_page": 10},
+            params={"q": "*", "type": "file", "per_page": 50},
         )
 
         if response.status_code != 200:
@@ -372,31 +373,42 @@ class TestS3Integration:
         if not items:
             pytest.skip("No indexed files found in instance")
 
-        # Prefer an unrestricted file so we can verify real bytes end-to-end
+        # Prefer the smallest unrestricted file so full MD5 verification finishes quickly
         unrestricted = [item for item in items if not item.get("restricted", False) and item.get("file_id")]
         if not unrestricted:
             pytest.skip("No unrestricted published files found to test anonymous download")
 
-        file_item = unrestricted[0]
+        file_item = min(
+            unrestricted,
+            key=lambda item: item.get("size_in_bytes") if item.get("size_in_bytes") is not None else 10**12,
+        )
         file_id = file_item["file_id"]
+        file_size = file_item.get("size_in_bytes")
+        full_download = file_size is not None and file_size <= max_full_download_bytes
 
         # Request format=original so tabular-ingested files (CSV/Stata/etc.) return
         # the original deposited bytes matching Dataverse's stored MD5 checksum.
-        download_response = requests.get(
+        with requests.get(
             f"{dataverse_url}/api/access/datafile/{file_id}",
             params={"format": "original"},
             allow_redirects=True,
+            stream=not full_download,
             timeout=30,
-        )
-        assert download_response.status_code == 200, (
-            f"Unrestricted file {file_id} failed download with HTTP {download_response.status_code} "
-            f"(possible storageidentifier or S3 bucket mismatch)"
-        )
-        assert len(download_response.content) > 0, f"Downloaded file {file_id} was empty (0 bytes)"
-
-        expected_md5 = file_item.get("md5")
-        if expected_md5:
-            actual_md5 = hashlib.md5(download_response.content).hexdigest()
-            assert actual_md5 == expected_md5, (
-                f"Checksum mismatch for file {file_id}: expected MD5 {expected_md5}, got {actual_md5}"
+        ) as download_response:
+            assert download_response.status_code == 200, (
+                f"Unrestricted file {file_id} failed download with HTTP {download_response.status_code} "
+                f"(possible storageidentifier or S3 bucket mismatch)"
             )
+            if full_download:
+                content = download_response.content
+                assert len(content) > 0, f"Downloaded file {file_id} was empty (0 bytes)"
+
+                expected_md5 = file_item.get("md5")
+                if expected_md5:
+                    actual_md5 = hashlib.md5(content).hexdigest()
+                    assert actual_md5 == expected_md5, (
+                        f"Checksum mismatch for file {file_id}: expected MD5 {expected_md5}, got {actual_md5}"
+                    )
+            else:
+                first_chunk = next(download_response.iter_content(chunk_size=65536), b"")
+                assert len(first_chunk) > 0, f"Streamed file {file_id} returned 0 bytes"
