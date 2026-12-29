@@ -433,7 +433,7 @@ s3:
 migration:
   create_jpa_tables: true
   logos:
-    enabled: false
+    enabled: true
 
 # Branding (optional)
 # dataverse:

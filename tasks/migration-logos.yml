@@ -45,6 +45,8 @@
 - name: Check if logos source directory exists
   stat:
     path: "{{ logos_src_path }}"
+  delegate_to: localhost
+  become: false
   register: logos_src_stat
   when: migration.logos.enabled | default(false)
 
