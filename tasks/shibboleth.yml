@@ -179,10 +179,29 @@
   changed_when: false
   when: selinux_enabled
 
+- name: ensure persistent local SELinux policy directory exists
+  ansible.builtin.file:
+    path: /etc/selinux/local
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  when: selinux_enabled
+
+- name: install mod_shib-to-shibd.te policy source
+  ansible.builtin.copy:
+    src: mod_shib-to-shibd.te
+    dest: /etc/selinux/local/mod_shib-to-shibd.te
+    owner: root
+    group: root
+    mode: '0644'
+  register: shib_selinux_te_copy
+  when: selinux_enabled
+
 - name: install SELinux policy allowing mod_shib to connect to shibd
   when:
     - selinux_enabled
-    - shib_selinux_module_check.rc != 0
+    - shib_selinux_module_check.rc != 0 or shib_selinux_te_copy.changed
   block:
     - name: ensure SELinux policy build tools are installed
       ansible.builtin.package:
@@ -215,6 +234,20 @@
         - mod_shib-to-shibd.te
         - mod_shib-to-shibd.pp
         - mod_shib-to-shibd.mod
+
+- name: label /var/cache/shibboleth so httpd_t can read DiscoveryFeed JSON under SELinux
+  community.general.sefcontext:
+    target: '/var/cache/shibboleth(/.*)?'
+    setype: httpd_sys_content_t
+    state: present
+  register: shib_cache_sefcontext
+  when: selinux_enabled
+
+- name: apply SELinux context to /var/cache/shibboleth
+  ansible.builtin.command: restorecon -irv /var/cache/shibboleth
+  when:
+    - selinux_enabled
+    - shib_cache_sefcontext.changed
 
 - name: ensure shibd service is enabled and started
   ansible.builtin.service:
