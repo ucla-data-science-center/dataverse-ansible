@@ -1,13 +1,15 @@
 ---
-# dataverse/tasks/dataverse-shibboleth.yml
+# dataverse-ansible/tasks/shibboleth.yml
+# Installs and configures Shibboleth SP 3.x (mod_shib + shibd) for Dataverse
+# on Rocky Linux 9 / RHEL / Debian, behind Apache AJP (ShibUseHeaders Off).
 
 - name: install shibboleth
-  debug:
+  ansible.builtin.debug:
     msg: '##### SHIBBOLETH #####'
 
 - name: set distribution-specific variables
-  set_fact:
-    shibboleth_user: "{{ (ansible_os_family == 'RedHat') | ternary ('shibd', '_shibd') }}"
+  ansible.builtin.set_fact:
+    shibboleth_user: "{{ (ansible_os_family == 'RedHat') | ternary('shibd', '_shibd') }}"
 
 - name: install shibboleth repo for Rocky 8
   ansible.builtin.copy:
@@ -15,9 +17,10 @@
     dest: /etc/yum.repos.d/shibboleth.repo
     owner: root
     group: root
-    mode: 0644
-  when: ansible_distribution == "Rocky" and
-        ansible_distribution_major_version == "8"
+    mode: '0644'
+  when:
+    - ansible_distribution == "Rocky"
+    - ansible_distribution_major_version == "8"
 
 - name: install shibboleth repo for Rocky 9
   ansible.builtin.copy:
@@ -25,9 +28,10 @@
     dest: /etc/yum.repos.d/shibboleth.repo
     owner: root
     group: root
-    mode: 0644
-  when: ansible_distribution == "Rocky" and
-        ansible_distribution_major_version == "9"
+    mode: '0644'
+  when:
+    - ansible_distribution == "Rocky"
+    - ansible_distribution_major_version == "9"
 
 - name: install shibboleth repo for RHEL/CentOS 8
   ansible.builtin.copy:
@@ -35,122 +39,185 @@
     dest: /etc/yum.repos.d/shibboleth.repo
     owner: root
     group: root
-    mode: 0644
-  when: (ansible_distribution == "RedHat" and ansible_distribution_major_version == "8")
-     or (ansible_distribution == "CentOS" and ansible_distribution_major_version == "8")
+    mode: '0644'
+  when:
+    - (ansible_distribution == "RedHat" and ansible_distribution_major_version == "8")
+      or (ansible_distribution == "CentOS" and ansible_distribution_major_version == "8")
 
 - name: install Shibboleth RPMs for RHEL and derivatives
   ansible.builtin.package:
     name: shibboleth
-    state: latest
+    state: present
   when: ansible_os_family == "RedHat"
 
 - name: install Shibboleth for Debian/Ubuntu
-  package:
-    name: shibboleth-sp2-utils, libapache2-mod-shib2, libapache2-mod-jk
-    state: latest
+  ansible.builtin.package:
+    name:
+      - shibboleth-sp2-utils
+      - libapache2-mod-shib2
+      - libapache2-mod-jk
+    state: present
   when: ansible_os_family == "Debian"
 
 - name: install shibboleth2.xml template
-  template: src=shibboleth2.xml.j2 dest=/etc/shibboleth/shibboleth2.xml
-        owner=root group=root mode=0644
+  ansible.builtin.template:
+    src: shibboleth2.xml.j2
+    dest: /etc/shibboleth/shibboleth2.xml
+    owner: root
+    group: root
+    mode: '0644'
   notify:
     - enable and restart shibd
 
 - name: copy attribute-map.xml file
-  copy: src=attribute-map.xml dest=/etc/shibboleth/attribute-map.xml
-        owner=root group=root mode=0644
+  ansible.builtin.copy:
+    src: attribute-map.xml
+    dest: /etc/shibboleth/attribute-map.xml
+    owner: root
+    group: root
+    mode: '0644'
   notify: enable and restart shibd
 
 - name: openssl configuration for shibboleth certificate
-  template: src=shibboleth-openssl.cnf.j2 dest=/etc/shibboleth/openssl.cnf backup=yes
+  ansible.builtin.template:
+    src: shibboleth-openssl.cnf.j2
+    dest: /etc/shibboleth/openssl.cnf
+    owner: root
+    group: root
+    mode: '0644'
+    backup: true
   register: shibboleth_openssl_conf
 
-- name: generate shibboleth certificate
-  shell: cd /etc/shibboleth/; openssl req -new -x509 -days 3652 -nodes -out sp-cert.pem -keyout sp-key.pem -batch -config openssl.cnf
-         creates=/etc/shibboleth/sp-cert.pem
-  when: shibboleth_openssl_conf.changed
+- name: generate shibboleth SP certificate if not present
+  ansible.builtin.command:
+    cmd: openssl req -new -x509 -days 3652 -nodes -out sp-cert.pem -keyout sp-key.pem -batch -config openssl.cnf
+    chdir: /etc/shibboleth
+    creates: /etc/shibboleth/sp-cert.pem
+  notify: enable and restart shibd
+
+- name: set shibboleth private key permissions
+  ansible.builtin.file:
+    path: /etc/shibboleth/sp-key.pem
+    owner: "{{ shibboleth_user }}"
+    group: "{{ shibboleth_user }}"
+    mode: '0600'
   notify: enable and restart shibd
 
 - name: set shibboleth certificate permissions
-  file: path=/etc/shibboleth/sp-key.pem owner="{{ shibboleth_user }}"
-  notify: enable and restart shibd
+  ansible.builtin.file:
+    path: /etc/shibboleth/sp-cert.pem
+    owner: "{{ shibboleth_user }}"
+    group: "{{ shibboleth_user }}"
+    mode: '0644'
 
-- name: copy TestShib IdP metadata XML file
-  copy: src=dataverse-idp-metadata.xml dest=/etc/shibboleth/dataverse-idp-metadata.xml
-        owner=root group=root mode=0644
+- name: copy local IdP metadata XML file (when using file-based MetadataProvider)
+  ansible.builtin.copy:
+    src: "{{ shibboleth.idp_metadata_file | default('dataverse-idp-metadata.xml') }}"
+    dest: "/etc/shibboleth/{{ shibboleth.idp_metadata_file | default('dataverse-idp-metadata.xml') }}"
+    owner: root
+    group: root
+    mode: '0644'
+  when: (shibboleth.idp_metadata_file | default('dataverse-idp-metadata.xml') | length) > 0
   notify:
     - enable and restart apache
     - enable and restart shibd
 
-- name: get shibAuthProvider.json to host
-  get_url:
-    url: http://guides.dataverse.org/en/{{ dataverse.version if dataverse_branch == 'release' else 'latest' }}/_static/installation/files/etc/shibboleth/shibAuthProvider.json
-    dest: /tmp/shibAuthProvider.json
-  register: shibAuthProvider_json_download
+- name: validate shibboleth2.xml configuration with shibd -t
+  ansible.builtin.command:
+    cmd: shibd -t
+  changed_when: false
 
 - name: check if shibboleth authentication provider already exists
-  uri:
-    url: http://localhost:8080/api/admin/authenticationProviders
+  ansible.builtin.uri:
+    url: "{{ dataverse.api.location }}/admin/authenticationProviders"
     method: GET
-    return_content: yes
+    return_content: true
   register: existing_auth_providers
   failed_when: false
   changed_when: false
 
 - name: enable shibboleth authentication in dataverse
-  uri:
-    url: http://localhost:8080/api/admin/authenticationProviders
+  ansible.builtin.uri:
+    url: "{{ dataverse.api.location }}/admin/authenticationProviders"
     method: POST
-    src: /tmp/shibAuthProvider.json
     body_format: json
-    remote_src: yes
-    status_code: 201
-  when: existing_auth_providers.status == 200 and (existing_auth_providers.json.data | selectattr('id', 'equalto', 'shib') | list | length == 0)
+    body:
+      id: shib
+      factoryAlias: shib
+      enabled: true
+    status_code: [200, 201]
+  when:
+    - existing_auth_providers.status == 200
+    - (existing_auth_providers.json.data | default([]) | selectattr('id', 'equalto', 'shib') | list | length) == 0
 
 - name: enable apache shib module on Debian
-  apache2_module:
+  community.general.apache2_module:
     state: present
-    name: "{{ item }}"
-  with_items:
-    - shib2
-  when: ansible_os_family == "Debian"    ## CHECKME -- does this need to be Debian-specific?
+    name: shib2
+  when: ansible_os_family == "Debian"
   notify: enable and restart apache
 
-# /etc/httpd/conf.d/shib.conf also loads the module, but is not guaranteed to do so before http.proxy.conf checks the mod_shib variable
-- name: load shib module on RedHat
-  copy:
+# /etc/httpd/conf.d/shib.conf also loads the module, but is not guaranteed to do so before http.proxy.conf checks <IfModule mod_shib>
+- name: load shib module early on RedHat/Rocky
+  ansible.builtin.copy:
     src: "00-shib.conf"
-    dest: "/etc/httpd/conf.modules.d/"
+    dest: "/etc/httpd/conf.modules.d/00-shib.conf"
+    owner: root
+    group: root
+    mode: '0644'
   when: ansible_os_family == "RedHat"
   notify: enable and restart apache
 
-- set_fact:
-    selinux_enabled: "{{ ansible_selinux is defined and ansible_selinux != False and ansible_selinux.status == 'enabled' }}"
+- name: check whether SELinux is enabled
+  ansible.builtin.set_fact:
+    selinux_enabled: "{{ ansible_selinux is defined and ansible_selinux != false and (ansible_selinux.status | default('')) == 'enabled' }}"
 
-- name: upload mod_shib-to-shibd.te and installer
-  copy:
-    src: '{{ item.file }}'
-    dest: '/tmp'
-    mode: '{{ item.mode }}'
-  with_items:
-    - { file: mod_shib-to-shibd.te, mode: '0400' }
-    - { file: install-mod_shib-to-shibd.sh, mode: '0700' }
+- name: check whether mod_shib-to-shibd SELinux module is already installed
+  ansible.builtin.shell: semodule -l | grep -qw mod_shib-to-shibd
+  register: shib_selinux_module_check
+  failed_when: false
+  changed_when: false
   when: selinux_enabled
 
-- name: install the policy to allow mod_shib to talk to shibd
-  command:
-    cmd: '/tmp/install-mod_shib-to-shibd.sh'
-    chdir: '/tmp'
-  when: selinux_enabled
+- name: install SELinux policy allowing mod_shib to connect to shibd
+  when:
+    - selinux_enabled
+    - shib_selinux_module_check.rc != 0
+  block:
+    - name: ensure SELinux policy build tools are installed
+      ansible.builtin.package:
+        name:
+          - checkpolicy
+          - policycoreutils-python-utils
+        state: present
+      when: ansible_os_family == "RedHat"
 
-- name: remove policy files after install
-  file:
-    path: '/tmp/{{ item }}'
-    state: absent
-  with_items:
-    - install-mod_shib-to-shibd.sh
-    - mod_shib-to-shibd.te
-    - mod_shib-to-shibd.pp
-    - mod_shib-to-shibd.mod
-  when: selinux_enabled
+    - name: upload mod_shib-to-shibd.te and installer
+      ansible.builtin.copy:
+        src: '{{ item.file }}'
+        dest: '/tmp/{{ item.file }}'
+        mode: '{{ item.mode }}'
+      loop:
+        - { file: mod_shib-to-shibd.te, mode: '0400' }
+        - { file: install-mod_shib-to-shibd.sh, mode: '0700' }
+
+    - name: compile and load mod_shib-to-shibd SELinux policy
+      ansible.builtin.command:
+        cmd: '/tmp/install-mod_shib-to-shibd.sh'
+        chdir: '/tmp'
+
+    - name: remove temporary SELinux policy build files
+      ansible.builtin.file:
+        path: '/tmp/{{ item }}'
+        state: absent
+      loop:
+        - install-mod_shib-to-shibd.sh
+        - mod_shib-to-shibd.te
+        - mod_shib-to-shibd.pp
+        - mod_shib-to-shibd.mod
+
+- name: ensure shibd service is enabled and started
+  ansible.builtin.service:
+    name: shibd
+    enabled: true
+    state: started

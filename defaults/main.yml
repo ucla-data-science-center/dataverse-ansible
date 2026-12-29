@@ -482,9 +482,15 @@ schemaspy:
 
 shibboleth:
   enabled: false
-  email: TODO
-  organizationName: TODO
-  organizationalUnitName: TODO
+  entityID: ""
+  remote_user: "eppn persistent-id targeted-id"
+  handlerSSL: true
+  cookieProps: "https"
+  session_show_attributes: false
+  idp_metadata_file: "dataverse-idp-metadata.xml"
+  email: "datascience@library.ucla.edu"
+  organizationName: "University of California, Los Angeles"
+  organizationalUnitName: "UCLA Library Data Science Center"
   requestedAttributes:
 # the ones marked Required seem to be really required by dataverse
    - '<md:RequestedAttribute FriendlyName="eduPersonPrincipalName" Name="urn:oid:1.3.6.1.4.1.5923.1.1.1.6" isRequired="true"/>'
@@ -493,34 +499,11 @@ shibboleth:
    - '<md:RequestedAttribute FriendlyName="sn" Name="urn:oid:2.5.4.4" isRequired="true"/>'
    - '<md:RequestedAttribute FriendlyName="eduPersonScopedAffiliation" Name="urn:oid:1.3.6.1.4.1.5923.1.1.1.9" />'
 #   - '<md:RequestedAttribute FriendlyName="affiliation" Name="urn:oid:1.3.6.1.4.1.5923.1.1.1.9" />'
-  organizationDisplayName: TODO
-  organizationURL: TODO
+  organizationDisplayName: "UCLA Library"
+  organizationURL: "https://www.library.ucla.edu"
   UIInfo: []
-## this is an example below
-#    - lang: en
-#      DisplayName: TODO
-#      Description: TODO
-#      InformationURL: TODO
-#      PrivacyStatementURL: TODO
-#      Logo:
-#        url: TODO
-#        height: TODO
-#        width: TODO
   contactPerson: []
-## this is an example below
-#    - type: technical
-#      givenName: TODO
-#      surName: TODO
-#      emailAddress: TODO
-#    - type: support
-#      givenName: TODO
-#      surName: TODO
-#      emailAddress: TODO
-#    - type: administrative
-#      givenName: TODO
-#      surName: TODO
-#      emailAddress: TODO
-  SSO: "<SSO>SAML2 SAML1</SSO>"
+  SSO: "<SSO>SAML2</SSO>"
   MetadataProvider: '<MetadataProvider type="XML" file="dataverse-idp-metadata.xml" backingFilePath="local-idp-metadata.xml" legacyOrgNames="true" reloadInterval="7200"/>'
   showListFirst: 'true'
 

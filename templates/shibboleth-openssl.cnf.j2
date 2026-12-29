@@ -126,31 +126,32 @@ string_mask = utf8only
 
 [ req_distinguished_name ]
 countryName			= Country Name (2 letter code)
-countryName_default		= HU
+countryName_default		= US
 countryName_min			= 2
 countryName_max			= 2
 
 stateOrProvinceName		= State or Province Name (full name)
-stateOrProvinceName_default	= Some-State
+stateOrProvinceName_default	= California
 
 localityName			= Locality Name (eg, city)
+localityName_default		= Los Angeles
 
 0.organizationName		= Organization Name (eg, company)
-0.organizationName_default	= {{ shibboleth.organizationName }}
+0.organizationName_default	= {{ shibboleth.organizationName | default('University of California, Los Angeles') }}
 
 # we can do this but it is not needed normally :-)
 #1.organizationName		= Second Organization Name (eg, company)
 #1.organizationName_default	= World Wide Web Pty Ltd
 
 organizationalUnitName		= Organizational Unit Name (eg, section)
-organizationalUnitName_default	= {{ shibboleth.organizationalUnitName }}
+organizationalUnitName_default	= {{ shibboleth.organizationalUnitName | default('UCLA Library Data Science Center') }}
 
 commonName			= Common Name (e.g. server FQDN or YOUR name)
-commonName_default	= {{ dataverse.payara.siteurl }}
+commonName_default		= {{ servername }}
 commonName_max			= 64
 
 emailAddress			= Email Address
-emailAddress_default	= {{ shibboleth.email }}
+emailAddress_default		= {{ shibboleth.email | default(dataverse_adminemail | default('datascience@library.ucla.edu')) }}
 emailAddress_max		= 64
 
 # SET-ex3			= SET extension number 3

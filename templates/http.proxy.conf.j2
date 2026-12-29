@@ -149,18 +149,20 @@ Listen {{ apache.ssl.port }} https
   </Directory>
 {% endif %}
 
-{% if shibboleth.enabled %}
+{% if shibboleth.enabled | default(false) | bool %}
+  # Always keep Shibboleth SP handler paths out of Anubis and Payara
+  ProxyPassMatch ^/Shibboleth\.sso !
+  ProxyPassMatch ^/shibboleth-ds !
+  ProxyPassMatch ^/shibboleth-sp !
 
   <IfModule mod_shib>
-    # don't pass paths used by Shibboleth to Glassfish
-    ProxyPassMatch ^/Shibboleth.sso !
-    ProxyPassMatch ^/shibboleth-ds !
-    ProxyPassMatch ^/shibboleth-sp !
+    # Never forward spoofable HTTP headers; rely strictly on AJP environment attributes
+    ShibUseHeaders Off
 
     <Location /shib.xhtml>
       AuthType shibboleth
       ShibRequestSetting requireSession 1
-      require shibboleth
+      Require shib-session
     </Location>
   </IfModule>
 {% endif %}
