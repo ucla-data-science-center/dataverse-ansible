@@ -156,12 +156,11 @@ Listen {{ apache.ssl.port }} https
   ProxyPassMatch ^/shibboleth-sp !
 
   <IfModule mod_shib>
-    # Never forward spoofable HTTP headers; rely strictly on AJP environment attributes
-    ShibUseHeaders Off
-
     <Location /shib.xhtml>
       AuthType shibboleth
       ShibRequestSetting requireSession 1
+      # Never forward spoofable HTTP headers; rely strictly on AJP environment attributes
+      ShibUseHeaders Off
       Require shib-session
     </Location>
   </IfModule>
