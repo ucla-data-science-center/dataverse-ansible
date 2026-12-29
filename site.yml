@@ -41,6 +41,21 @@
         success_msg: "All required variables are configured."
       tags: always
 
+    - name: Reject unencrypted CHANGE_ME placeholder secrets before deploying
+      assert:
+        that:
+          - "'CHANGE_ME' not in (dataverse_adminpass | string)"
+          - "'CHANGE_ME' not in (payara_adminpass | default('') | string)"
+          - "'CHANGE_ME' not in (dataverse_usermgmtkey | default('') | string)"
+          - "'CHANGE_ME' not in (dataverse_postgresql_password | string)"
+          - "'CHANGE_ME' not in (dataverse_ezid_username | default('') | string)"
+          - "'CHANGE_ME' not in (dataverse_ezid_password | default('') | string)"
+          - "'CHANGE_ME' not in (letsencrypt.certbot.eab_kid | default('') | string)"
+          - "'CHANGE_ME' not in (letsencrypt.certbot.eab_hmac_key | default('') | string)"
+        fail_msg: "Unreplaced CHANGE_ME placeholder secret detected in group_vars. Encrypt real secrets with ansible-vault before running."
+        quiet: true
+      tags: always
+
     - name: Ensure python3-pip is installed (for psycopg2)
       package:
         name: python3-pip

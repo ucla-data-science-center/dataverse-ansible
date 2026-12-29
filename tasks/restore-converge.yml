@@ -11,6 +11,18 @@
       - dataverse_postgresql_password is defined
     fail_msg: "Missing required variables. Check group_vars configuration."
 
+- name: Reject unencrypted CHANGE_ME placeholder secrets before converging
+  ansible.builtin.assert:
+    that:
+      - "'CHANGE_ME' not in (dataverse_adminpass | string)"
+      - "'CHANGE_ME' not in (payara_adminpass | default('') | string)"
+      - "'CHANGE_ME' not in (dataverse_usermgmtkey | default('') | string)"
+      - "'CHANGE_ME' not in (dataverse_postgresql_password | string)"
+      - "'CHANGE_ME' not in (dataverse_ezid_username | default('') | string)"
+      - "'CHANGE_ME' not in (dataverse_ezid_password | default('') | string)"
+    fail_msg: "Unreplaced CHANGE_ME placeholder secret detected in group_vars. Encrypt real secrets with ansible-vault before running."
+    quiet: true
+
 - name: Resolve Terraform inventory bridge variables
   ansible.builtin.import_tasks: terraform_bridge.yml
 
