@@ -10,14 +10,48 @@
   ansible.builtin.debug:
     msg: '##### ANUBIS ({{ anubis.version | default("1.29.1") }}) #####'
 
-- name: Map Ansible architecture to Anubis RPM arch
+- name: Map Ansible architecture to Anubis RPM arch and checksum
   ansible.builtin.set_fact:
     anubis_rpm_arch: "{{ 'aarch64' if ansible_architecture == 'aarch64' else 'x86_64' }}"
     anubis_ver: "{{ anubis.version | default('1.29.1') }}"
 
-- name: Install Anubis RPM from GitHub releases (RedHat/Rocky)
+- name: Resolve pinned Anubis RPM SHA-256 checksum
+  ansible.builtin.set_fact:
+    anubis_expected_sha256: "{{ (anubis_rpm_sha256 | default({})).get(anubis_ver, {}).get(anubis_rpm_arch, '') }}"
+
+- name: Ensure pinned SHA-256 checksum exists for Anubis version and architecture
+  ansible.builtin.assert:
+    that:
+      - anubis_expected_sha256 | length == 64
+    fail_msg: >-
+      No pinned SHA-256 checksum configured in anubis_rpm_sha256 for Anubis
+      v{{ anubis_ver }} ({{ anubis_rpm_arch }}). Add the official release digest
+      from TecharoHQ/anubis before installing.
+  when: ansible_os_family == "RedHat"
+
+- name: Ensure Anubis RPM cache directory exists
+  ansible.builtin.file:
+    path: /var/cache/anubis
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  when: ansible_os_family == "RedHat"
+
+- name: Download Anubis RPM with SHA-256 verification (RedHat/Rocky)
+  ansible.builtin.get_url:
+    url: "https://github.com/TecharoHQ/anubis/releases/download/v{{ anubis_ver }}/anubis-{{ anubis_ver }}-1.{{ anubis_rpm_arch }}.rpm"
+    dest: "/var/cache/anubis/anubis-{{ anubis_ver }}-1.{{ anubis_rpm_arch }}.rpm"
+    checksum: "sha256:{{ anubis_expected_sha256 }}"
+    owner: root
+    group: root
+    mode: '0644'
+  when: ansible_os_family == "RedHat"
+
+- name: Install verified Anubis RPM (RedHat/Rocky)
+  # Upstream TecharoHQ RPMs are not RPM-GPG-signed; integrity is enforced above via pinned SHA-256.
   ansible.builtin.dnf:
-    name: "https://github.com/TecharoHQ/anubis/releases/download/v{{ anubis_ver }}/anubis-{{ anubis_ver }}-1.{{ anubis_rpm_arch }}.rpm"
+    name: "/var/cache/anubis/anubis-{{ anubis_ver }}-1.{{ anubis_rpm_arch }}.rpm"
     state: present
     disable_gpg_check: true
   when: ansible_os_family == "RedHat"

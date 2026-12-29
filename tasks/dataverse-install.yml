@@ -42,6 +42,8 @@
 - name: fix perms on dataverse-war
   file: path=/tmp/dvinstall/dataverse.war mode=0644
 
+- ansible.builtin.import_tasks: persist-war.yml
+
 - name: grab branch copies of installer source when using branch
   copy:
     src: '{{ dataverse.srcdir }}/scripts/installer/{{ item }}'
@@ -163,7 +165,7 @@
     - not dataverse_already_installed
 
 - name: upgrade only -- deploy dataverse war
-  shell: '{{ payara_dir }}/bin/asadmin redeploy --name dataverse /tmp/dvinstall/dataverse.war'
+  shell: '{{ payara_dir }}/bin/asadmin redeploy --name dataverse {{ dataverse_war_path | default("/usr/local/dataverse/dataverse.war") }}'
   become: yes
   become_user: '{{ dataverse.payara.user }}'
   when: dataverse.deployment.upgrade_only

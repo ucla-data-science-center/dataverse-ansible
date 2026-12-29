@@ -1,0 +1,123 @@
+---
+# dataverse-ansible/tasks/restore-converge.yml
+# Consolidated post-DB-restore convergence tasks invoked by restore.yml via
+# include_role (preserving defaults/main.yml < group_vars precedence and handlers).
+
+- name: Verify required variables are set
+  ansible.builtin.assert:
+    that:
+      - dataverse_hostname is defined
+      - dataverse_adminpass is defined
+      - dataverse_postgresql_password is defined
+    fail_msg: "Missing required variables. Check group_vars configuration."
+
+- name: Resolve Terraform inventory bridge variables
+  ansible.builtin.import_tasks: terraform_bridge.yml
+
+- name: Resolve required Dataverse variables and Payara paths
+  ansible.builtin.import_tasks: dataverse-required-variables.yml
+
+- name: Resolve Dataverse FQDN variables
+  ansible.builtin.import_tasks: dataverse-fqdn.yml
+
+- name: Create missing 5.x -> 6.x JPA tables before starting Payara
+  ansible.builtin.import_tasks: migration-jpa-tables.yml
+  when: migration.create_jpa_tables | default(true) | bool
+
+- name: Persist dataverse.war outside /tmp/dvinstall if present
+  ansible.builtin.import_tasks: persist-war.yml
+
+- name: Start Payara service so Flyway schema migrations run
+  ansible.builtin.systemd:
+    name: payara
+    state: started
+
+- name: Wait for Dataverse API after Payara startup (Flyway migrations)
+  ansible.builtin.uri:
+    url: "{{ dataverse.api.location }}/info/version"
+    method: GET
+    status_code: 200
+  register: dv_startup_ready
+  retries: 30
+  delay: 10
+  until: dv_startup_ready.status == 200
+
+- name: Check persistent and fallback dataverse.war paths
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - "{{ dataverse_war_path | default('/usr/local/dataverse/dataverse.war') }}"
+    - "/tmp/dvinstall/dataverse.war"
+  register: dv_war_stats
+  when: not (skip_redeploy | default(false) | bool)
+
+- name: Select dataverse.war path for asadmin redeploy
+  ansible.builtin.set_fact:
+    resolved_war_path: >-
+      {{
+        dataverse_war_path | default('/usr/local/dataverse/dataverse.war')
+        if dv_war_stats.results[0].stat.exists
+        else ('/tmp/dvinstall/dataverse.war' if dv_war_stats.results[1].stat.exists else '')
+      }}
+  when: not (skip_redeploy | default(false) | bool)
+
+- name: Fail if no dataverse.war exists for redeploy
+  ansible.builtin.assert:
+    that:
+      - resolved_war_path | length > 0
+    fail_msg: >-
+      Neither {{ dataverse_war_path | default('/usr/local/dataverse/dataverse.war') }}
+      nor /tmp/dvinstall/dataverse.war exists on the host. Re-run `make configure`
+      or pass `-e skip_redeploy=true`.
+  when: not (skip_redeploy | default(false) | bool)
+
+- name: Redeploy dataverse.war via asadmin so JPA creates 6.9-6.11 tables
+  ansible.builtin.command:
+    argv:
+      - "{{ payara_dir }}/bin/asadmin"
+      - redeploy
+      - --name
+      - dataverse
+      - "{{ resolved_war_path }}"
+  become: true
+  become_user: "{{ dataverse.payara.user }}"
+  changed_when: true
+  when: not (skip_redeploy | default(false) | bool)
+
+- name: Wait for Dataverse API after WAR redeploy
+  ansible.builtin.uri:
+    url: "{{ dataverse.api.location }}/info/version"
+    method: GET
+    status_code: 200
+  register: dv_redeploy_ready
+  retries: 20
+  delay: 10
+  until: dv_redeploy_ready.status == 200
+  when: not (skip_redeploy | default(false) | bool)
+
+- name: Reapply DB-stored Dataverse settings, branding, and metadata blocks
+  ansible.builtin.import_tasks: migration-post-restore.yml
+
+- name: Clear Solr index, clear DB index timestamps, and start full reindex
+  when: not (skip_reindex | default(false) | bool)
+  block:
+    - name: Clear Solr index
+      ansible.builtin.uri:
+        url: "{{ dataverse.api.location }}/admin/index/clear"
+        method: GET
+        status_code: 200
+      changed_when: true
+
+    - name: Clear DB index timestamps
+      ansible.builtin.uri:
+        url: "{{ dataverse.api.location }}/admin/index/timestamps"
+        method: DELETE
+        status_code: 200
+      changed_when: true
+
+    - name: Trigger full Solr reindex
+      ansible.builtin.uri:
+        url: "{{ dataverse.api.location }}/admin/index"
+        method: GET
+        status_code: 200
+      changed_when: true

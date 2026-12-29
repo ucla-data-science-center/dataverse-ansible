@@ -259,7 +259,7 @@ dataverse:
     enabled: true
     urls:
       - https://github.com/IQSS/dataverse/files/3744336/codemeta.tsv.txt
-      - https://raw.githubusercontent.com/ucla-data-science-center/dataverse-custom-metadata/main/helada3.tsv
+      - https://raw.githubusercontent.com/ucla-data-science-center/dataverse-custom-metadata/8e1b070d081dda35b7ca79e53737a558294c040a/helada3.tsv
       - https://raw.githubusercontent.com/IQSS/dataverse/v6.11/scripts/api/data/metadatablocks/geospatial.tsv
       - https://raw.githubusercontent.com/IQSS/dataverse/v6.11/scripts/api/data/metadatablocks/social_science.tsv
       - https://raw.githubusercontent.com/IQSS/dataverse/v6.11/scripts/api/data/metadatablocks/astrophysics.tsv

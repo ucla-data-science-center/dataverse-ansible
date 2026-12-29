@@ -21,13 +21,46 @@
     - /opt/aws/amazon-cloudwatch-agent/bin
     - /opt/aws/amazon-cloudwatch-agent/etc
 
+- name: Download AWS CloudWatch Agent GPG key with SHA-256 verification
+  ansible.builtin.get_url:
+    url: "{{ cloudwatch_gpg_key_url }}"
+    dest: /tmp/amazon-cloudwatch-agent.gpg
+    checksum: "sha256:{{ cloudwatch_gpg_key_sha256 }}"
+    owner: root
+    group: root
+    mode: '0644'
+
 - name: Download CloudWatch Agent package
   ansible.builtin.get_url:
     url: "https://s3.amazonaws.com/amazoncloudwatch-agent/{{ cw_os }}/{{ cw_arch }}/latest/amazon-cloudwatch-agent.{{ cw_ext }}"
     dest: "/tmp/amazon-cloudwatch-agent.{{ cw_ext }}"
     mode: '0644'
 
-- name: Install CloudWatch Agent (RedHat/Rocky)
+- name: Download CloudWatch Agent detached GPG signature
+  ansible.builtin.get_url:
+    url: "https://s3.amazonaws.com/amazoncloudwatch-agent/{{ cw_os }}/{{ cw_arch }}/latest/amazon-cloudwatch-agent.{{ cw_ext }}.sig"
+    dest: "/tmp/amazon-cloudwatch-agent.{{ cw_ext }}.sig"
+    mode: '0644'
+
+- name: Verify CloudWatch Agent package detached GPG signature against pinned AWS key
+  ansible.builtin.shell: |
+    set -euo pipefail
+    TMP_GPG="$(mktemp -d)"
+    trap 'rm -rf "$TMP_GPG"' EXIT
+    chmod 700 "$TMP_GPG"
+    gpg --homedir "$TMP_GPG" --batch --import /tmp/amazon-cloudwatch-agent.gpg
+    FPR="$(gpg --homedir "$TMP_GPG" --batch --with-colons --fingerprint | awk -F: '$1 == "fpr" { print $10; exit }')"
+    if [ "$FPR" != "{{ cloudwatch_gpg_key_fingerprint }}" ]; then
+      echo "Unexpected CloudWatch GPG key fingerprint: $FPR" >&2
+      exit 1
+    fi
+    gpg --homedir "$TMP_GPG" --batch --verify "/tmp/amazon-cloudwatch-agent.{{ cw_ext }}.sig" "/tmp/amazon-cloudwatch-agent.{{ cw_ext }}"
+  args:
+    executable: /bin/bash
+  changed_when: false
+
+- name: Install verified CloudWatch Agent (RedHat/Rocky)
+  # AWS signs the RPM via detached .sig (verified above with pinned GPG key), not an embedded RPM header signature.
   ansible.builtin.dnf:
     name: "/tmp/amazon-cloudwatch-agent.{{ cw_ext }}"
     state: present

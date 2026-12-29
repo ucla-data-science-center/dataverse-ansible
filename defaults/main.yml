@@ -189,7 +189,7 @@ dataverse:
     enabled: true
     urls:
       - https://github.com/IQSS/dataverse/files/3744336/codemeta.tsv.txt
-      - https://raw.githubusercontent.com/ucla-data-science-center/dataverse-custom-metadata/main/helada3.tsv
+      - https://raw.githubusercontent.com/ucla-data-science-center/dataverse-custom-metadata/8e1b070d081dda35b7ca79e53737a558294c040a/helada3.tsv
       - https://raw.githubusercontent.com/IQSS/dataverse/v6.11/scripts/api/data/metadatablocks/geospatial.tsv
       - https://raw.githubusercontent.com/IQSS/dataverse/v6.11/scripts/api/data/metadatablocks/social_science.tsv
       - https://raw.githubusercontent.com/IQSS/dataverse/v6.11/scripts/api/data/metadatablocks/astrophysics.tsv
@@ -561,3 +561,15 @@ anubis:
   difficulty: 4
   webmaster_email: "datascience@library.ucla.edu"
   og_passthrough: true
+
+# Top-level defaults (kept outside nested dicts so group_vars overrides don't drop them)
+dataverse_war_path: /usr/local/dataverse/dataverse.war
+
+anubis_rpm_sha256:
+  "1.29.1":
+    x86_64: "126b2e1d04fbff3bd8ed9d9d9a03cee7e946bfaf5f6819b4b65f2ab98dbc85f5"
+    aarch64: "5f737d63a90993c204477e3b46c39010714131a85e3ddc8f15075bfd0f327849"
+
+cloudwatch_gpg_key_url: "https://s3.amazonaws.com/amazoncloudwatch-agent/assets/amazon-cloudwatch-agent.gpg"
+cloudwatch_gpg_key_sha256: "eff4d11ce021a8419119e499bf7bc4a2ec6946672ba251f6ebdc3d719e29778e"
+cloudwatch_gpg_key_fingerprint: "937616F3450B7D806CBD9725D58167303B789C72"
