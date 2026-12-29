@@ -433,11 +433,11 @@ shibboleth:
   showListFirst: 'true'
 
 # =============================================================================
-# CLOUDWATCH AGENT (enable once CloudWatchAgentServerPolicy is attached in Terraform)
+# CLOUDWATCH AGENT (CloudWatchAgentServerPolicy attached via terraform-dataverse#13)
 # =============================================================================
 
 cloudwatch:
-  enabled: false
+  enabled: true
   metrics_collection_interval: 60
   logs:
     - file_path: "/usr/local/payara7/glassfish/domains/domain1/logs/server.log"
