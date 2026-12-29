@@ -1,0 +1,488 @@
+# group_vars/prod.yml
+# UCLA Dataverse production environment configuration (dataverse.ucla.edu)
+#
+# Deployed via Terraform-generated inventory:
+#   terraform-dataverse/environments/prod/inventory-prod.yml
+#   (injects db_host, db_port, dataverse_s3_bucket=dataverse-files, aws_region)
+#
+# PRE-CUTOVER CHECKLIST (must complete before running `make configure ENV=prod`):
+#   1. Replace every CHANGE_ME_VAULT_REQUIRED secret below with inline vault strings:
+#        ansible-vault encrypt_string '<secret>' --name '<var_name>'
+#      (dataverse_postgresql_password MUST match TF_VAR_db_password used in Terraform.)
+#   2. Confirm EZID credentials (`dataverse_ezid_username` / `dataverse_ezid_password`)
+#      and rehearse once against EZID test shoulder before cutover.
+#   3. Confirm InCommon ACME directory URL + EAB credentials (LSI-704 / Anthony)
+#      for automated certbot renewal (`certbot-renew.timer`).
+#   4. Confirm IAMUCLA Shibboleth SP registration & enable `shibboleth.enabled: true`.
+#   5. Confirm UCLA SMTP relay host/credentials if outbound email should use campus SMTP.
+#   6. Confirm `potree-test2` IAM bucket access in `terraform-dataverse` (for the 5
+#      legacy `potree-test2` files).
+#   7. Verify `dataverse-files` download/upload redirect flags match legacy prod
+#      `domain.xml` (`upload_redirect` stays `false` until `s3:PutObjectTagging` is added).
+
+---
+# =============================================================================
+# DATAVERSE CORE CONFIGURATION
+# =============================================================================
+
+dataverse_hostname: dataverse.ucla.edu
+servername: "dataverse.ucla.edu"
+dataverse_siteurl: "https://dataverse.ucla.edu"
+dataverse_http_port: 8080
+dataverse_adminemail: "datascience@library.ucla.edu"
+dataverse_service_email: "datascience@library.ucla.edu"
+dataverse_system_email: "noreply@dataverse.ucla.edu"
+
+# REQUIRED SECRETS — encrypt with `ansible-vault encrypt_string` before cutover.
+# site.yml and restore.yml fail fast if any CHANGE_ME placeholder remains.
+dataverse_adminpass: "CHANGE_ME_VAULT_REQUIRED"
+payara_adminpass: "CHANGE_ME_VAULT_REQUIRED"
+dataverse_usermgmtkey: "CHANGE_ME_VAULT_REQUIRED"
+dataverse_postgresql_password: "CHANGE_ME_VAULT_REQUIRED"
+dataverse_ezid_username: "CHANGE_ME_VAULT_REQUIRED"
+dataverse_ezid_password: "CHANGE_ME_VAULT_REQUIRED"
+
+# =============================================================================
+# OPTIONAL FEATURES
+# =============================================================================
+
+dataverse_use_ssl: true
+dataverse_use_shib: false  # TODO(pre-cutover): enable once IAMUCLA SP registration completes
+dataverse_enable_telemetry: false
+
+# =============================================================================
+# EMAIL / SMTP
+# =============================================================================
+
+# TODO(pre-cutover): confirm campus SMTP relay (or SES) before enabling external mail
+dataverse_smtp_host: localhost
+dataverse_smtp_port: 25
+
+# =============================================================================
+# APACHE & TLS (InCommon ACME via certbot + systemd timer)
+# =============================================================================
+
+dataverse_apache_config_dir: "/etc/httpd/conf.d"
+dataverse_apache_user: apache
+dataverse_apache_group: apache
+
+apache:
+  enabled: true
+  port: 80
+  public_fqdn: "dataverse.ucla.edu"
+  ssl:
+    enabled: true
+    port: 443
+    cert: ""
+    key: ""
+    interm: ""
+    remote_cert: false
+    pem:
+      cert: ""
+  behind_ssl_reverse_proxy: false
+  block:
+    admin: true          # Block /api/admin via Apache (+ localhost-only in Dataverse)
+    destroy: true        # Block dataset destroy endpoint
+    builtin_users: true  # Block builtin-users endpoint
+    sword: true          # Block SWORD API
+  use_ajp: true          # Required for Shibboleth attribute forwarding & mod_remoteip
+
+letsencrypt:
+  enabled: true
+  certbot:
+    autorenew: true
+    email: "datascience@library.ucla.edu"
+    user: certbot
+    test_cert: false
+    # InCommon ACME (certinext.io) — confirm exact directory URL & vault EAB creds (LSI-704)
+    acme_server: "https://acme-us.certinext.io/v2/acme/directory"
+    eab_kid: "CHANGE_ME_VAULT_REQUIRED"
+    eab_hmac_key: "CHANGE_ME_VAULT_REQUIRED"
+
+# =============================================================================
+# SOLR CONFIGURATION
+# =============================================================================
+
+dataverse_solr_version: 9.8.0
+dataverse_solr_core_name: collection1
+
+# =============================================================================
+# POSTGRESQL CONFIGURATION (External AWS RDS — see db: section below)
+# =============================================================================
+
+dataverse_postgresql_version: 16
+dataverse_postgresql_user: postgres
+dataverse_postgresql_db: dvndb
+dataverse_postgresql_host: "{{ db_host }}"
+dataverse_postgresql_port: 5432
+dataverse_postgresql_admin_user: postgres
+dataverse_use_rds: true
+
+# =============================================================================
+# PAYARA & DATAVERSE 6.11 CONFIGURATION
+# =============================================================================
+
+dataverse_payara_domain: domain1
+dataverse_payara_listen_address: 127.0.0.1
+
+# Complete nested dict required (Ansible hash_behaviour=replace)
+dataverse:
+  version: '6.11'
+  adminpass: "{{ dataverse_adminpass }}"
+  allow_signups: false  # UCLA users sign in via Shibboleth SSO; do not allow open local sign-ups
+  thumbnails: false
+  srcdir: /opt/dataverse/dataverse
+  uploads_dir: /tmp
+  usermgmtkey: "{{ dataverse_usermgmtkey }}"
+  service_email: "{{ dataverse_service_email }}"
+  smtp: "{{ dataverse_smtp_host }}"
+  memheap: 4096
+  file_fixity_checksum_algorithm: "MD5"
+  google_analytics_key:
+  copyright: "UC Regents"
+  branding:
+    enabled: true
+    directory: "{{ playbook_dir }}/files/branding"
+    favicons_directory: "{{ playbook_dir }}/files/favicons"
+    fileSettings:
+      - setting: HeaderCustomizationFile
+        file: custom-header.html
+      - setting: StyleCustomizationFile
+        file: custom-stylesheet.css
+      - setting: LogoCustomizationFile
+        file: logo_UCLA_Dataverse.svg
+      - setting: HomePageCustomizationFile
+        file: custom-homepage.html
+      - setting: FooterCustomizationFile
+        file: custom-footer.html
+    otherSettings:
+      - setting: FooterCopyright
+        value: " UC Regents"
+      - setting: InstallationName
+        value: "UCLA Dataverse"
+      - setting: NavbarSupportUrl
+        value: "https://uclalibrary.atlassian.net/servicedesk/customer/portal/5/group/13/create/46"
+  banner:
+    enabled: false  # Enable temporarily during planned maintenance or cutover notices
+    dismissible_by_user: true
+    message: ""
+  language:
+    enabled: true
+    languages:
+      - locale: en_US
+        title: English
+    language_packs:
+      source: https://github.com/GlobalDataverseCommunityConsortium/dataverse-language-packs.git
+      version: develop
+    lang_directory: "/opt/dv/lang"
+  licenses:
+    enabled: true
+    user: dataverseAdmin
+    licenses:
+      - name: CC0 1.0
+        uri: http://creativecommons.org/publicdomain/zero/1.0
+        shortDescription: Creative Commons CC0 1.0 Universal Public Domain Dedication.
+        iconUrl: https://licensebuttons.net/p/zero/1.0/88x31.png
+        active: true
+        sortOrder: 1
+  frontend:
+    enabled: false
+  previewers:
+    enabled: true
+    on_same_server: true
+    zip_url: https://github.com/gdcc/dataverse-previewers/releases/download/1.2/dataverse-previewers-1.2.zip
+    dir: /var/www/html
+  api:
+    test_suite: false
+    allow_lookup: true
+    blocked_endpoints: "admin,builtin-users,test,sword"
+    blocked_policy: "localhost-only"
+    location: "http://localhost:8080/api"
+  jacoco:
+    enabled: false
+    home: /tmp/jacoco
+    version: 0.8.12
+  sampledata:
+    enabled: false
+    use_api: true
+  custom_sampledata:
+    enabled: false
+  custom_metadata_blocks:
+    enabled: true
+    urls:
+      - https://github.com/IQSS/dataverse/files/3744336/codemeta.tsv.txt
+      - https://raw.githubusercontent.com/ucla-data-science-center/dataverse-custom-metadata/8e1b070d081dda35b7ca79e53737a558294c040a/helada3.tsv
+      - https://raw.githubusercontent.com/IQSS/dataverse/v6.11/scripts/api/data/metadatablocks/geospatial.tsv
+      - https://raw.githubusercontent.com/IQSS/dataverse/v6.11/scripts/api/data/metadatablocks/social_science.tsv
+      - https://raw.githubusercontent.com/IQSS/dataverse/v6.11/scripts/api/data/metadatablocks/astrophysics.tsv
+      - https://raw.githubusercontent.com/IQSS/dataverse/v6.11/scripts/api/data/metadatablocks/biomedical.tsv
+      - https://raw.githubusercontent.com/IQSS/dataverse/v6.11/scripts/api/data/metadatablocks/journals.tsv
+  unittests:
+    enabled: false
+    argument: '-DcompilerArgument=-Xlint:unchecked test -P all-unit-tests'
+  options:
+    filepids:
+    maxfileuploadsizeinbytes:
+    provcollectionenabled:
+    tabularingestsizelimit:
+  default:
+    config:
+    storage_id: s3
+  demo: false
+  deployment:
+    upgrade_only: false
+  filesdirs:
+    - label: file
+      path: /usr/local/dvn/data
+  pid:
+    authority: "10.25346"
+    protocol: doi
+    shoulder: "S6/"
+  doi:
+    provider: EZID
+    baseurl: "https://ezid.cdlib.org"
+    dataciterestapiurl: "https://api.datacite.org"
+    mdcbaseurl: "https://api.datacite.org/"
+    username: "{{ dataverse_ezid_username }}"
+    password: "{{ dataverse_ezid_password }}"
+  externaltools:
+    datacurationtool:
+      enabled: false
+    dataexplorer:
+      enabled: true
+    wholetale:
+      enabled: false
+  root:
+    name: "UCLA Dataverse"
+    affiliation: "UCLA Library"
+    description: "UCLA Dataverse Repository"
+  harvest_clients: []
+  handlenet:
+    independenthandleservice: 'false'
+  counter:
+    enabled: false
+  solr:
+    download_url: "https://archive.apache.org/dist/solr/solr/{{ dataverse_solr_version }}/solr-{{ dataverse_solr_version }}.tgz"
+    group: solr
+    root: /usr/local/solr
+    user: solr
+    version: "{{ dataverse_solr_version }}"
+    listen: 127.0.0.1
+    checksum: sha256:9948dcf798c196b834c4cbb420d1ea5995479431669d266c33d46548b67e69e1
+  payara:
+    user: dataverse
+    group: dataverse
+    domain: domain1
+    logformat: ulf
+    adminuser: admin
+    adminpass: "{{ payara_adminpass }}"
+    siteurl: "https://dataverse.ucla.edu"
+    listen_address: 127.0.0.1
+    launch_timeout: 180
+    request_timeout: 1800
+    root: /usr/local
+    dir: payara7
+    zipurl: https://nexus.payara.fish/repository/payara-community/fish/payara/distributions/payara/7.2026.2/payara-7.2026.2.zip
+    zipchecksum: sha256:3495d025450f2b4263f7fc91014bea89db9de907ad516b675d4f47b00e1ad4de
+
+# JVM options (size to instance RAM before cutover)
+dataverse_jvm_options:
+  - "-Xms2g"
+  - "-Xmx4g"
+  - "-XX:+UseG1GC"
+  - "-XX:MaxGCPauseMillis=200"
+
+# =============================================================================
+# R / RSERVE
+# =============================================================================
+
+rserve:
+  install: false
+  host: localhost
+  port: 6311
+  user: rserve
+  group: rserve
+  pass: rserve
+  workdir: /tmp/Rserv
+
+# =============================================================================
+# DATABASE (External AWS RDS PostgreSQL 16 — Multi-AZ, encrypted, 14d backups)
+# =============================================================================
+
+db:
+  use_rds: true
+  postgres:
+    enabled: false  # CRITICAL: Do NOT install local PostgreSQL when using RDS
+    version: 16
+    user: postgres
+    pass: "{{ dataverse_postgresql_password }}"
+    name: dvndb
+    adminpass: "{{ dataverse_postgresql_password }}"
+    host: "{{ db_host }}"
+    port: 5432
+    jdbcurl:
+    log_lock_waits: true
+    log_statements: none
+    query_counts: false
+    replication:
+      enabled: false
+      servers: []
+  backups:
+    enabled: false
+
+# =============================================================================
+# S3 STORAGE (IAM instance profile — ZERO static keys)
+# =============================================================================
+# Reuses existing production bucket `dataverse-files` (us-west-2, AES256,
+# versioning Enabled, CORS already configured) via Terraform inventory var
+# `dataverse_s3_bucket` (zero 2.26 TB copy).
+#
+# Required driver IDs matching production dvobject storageidentifier prefixes:
+#   - `s3` (default write/read driver -> dataverse-files)
+#   - `dataverse-files` (legacy prefix -> dataverse-files)
+#   - `s3-dataverse-files` (legacy prefix -> dataverse-files)
+#   - `potree-test2` (legacy prefix -> potree-test2, us-west-2; requires IAM in terraform-dataverse)
+#
+# NOTE: `cors_already_set: true` is REQUIRED because prod's IAM role intentionally
+# omits `s3:PutBucketCORS` on existing `dataverse-files`.
+# NOTE: `upload_redirect: false` until Phase 2 S3 Direct Upload (requires `s3:PutObjectTagging`).
+s3:
+  enabled: true
+  use_iam_role: true
+  access_key: ""
+  secret_access_key: ""
+  bucket_name: "{{ dataverse_s3_bucket }}"
+  region: "us-west-2"
+  location_constraint: "us-west-2"
+  storage_driver_id: s3
+  files_type: s3
+  label: "UCLA Dataverse S3"
+  download_redirect: true
+  upload_redirect: false
+  cors_already_set: true
+  create_bucket: false
+  custom_endpoint_url: ""
+  path_style_access: false
+  url_expiration_minutes: 60
+  payload_signing: false
+  chunked_encoding: true
+  additional_stores:
+    - id: dataverse-files
+      label: "dataverse-files"
+      bucket_name: "dataverse-files"
+      download_redirect: true
+      upload_redirect: false
+    - id: s3-dataverse-files
+      label: "s3-dataverse-files"
+      bucket_name: "dataverse-files"
+      download_redirect: true
+      upload_redirect: false
+    - id: potree-test2
+      label: "potree-test2"
+      bucket_name: "potree-test2"
+      download_redirect: true
+      upload_redirect: false
+
+# =============================================================================
+# MIGRATION (5.14 -> 6.11)
+# =============================================================================
+
+migration:
+  create_jpa_tables: true
+  logos:
+    enabled: true
+
+# =============================================================================
+# SHIBBOLETH SSO (IAMUCLA — enable once SP registration completes)
+# =============================================================================
+
+shibboleth:
+  enabled: false
+
+# =============================================================================
+# CLOUDWATCH AGENT (enable once CloudWatchAgentServerPolicy is attached in Terraform)
+# =============================================================================
+
+cloudwatch:
+  enabled: false
+  metrics_collection_interval: 60
+  logs:
+    - file_path: "/usr/local/payara7/glassfish/domains/domain1/logs/server.log"
+      log_group_name: "/ucla/dataverse/prod/payara"
+      log_stream_name: "{instance_id}"
+      timestamp_format: "%Y-%m-%dT%H:%M:%S"
+    - file_path: "/var/log/httpd/ssl_error_log"
+      log_group_name: "/ucla/dataverse/prod/apache-error"
+      log_stream_name: "{instance_id}"
+      timestamp_format: "%a %b %d %H:%M:%S"
+
+# =============================================================================
+# SECURITY HARDENING
+# =============================================================================
+
+dataverse_security:
+  blocked_endpoints: "admin,builtin-users,test,sword"
+  blocked_policy: "localhost-only"
+  exclude_email_from_export: true
+  password:
+    min_length: 12
+    max_length: 128
+    consecutive_digits_allowed: 2
+    character_rules: "UpperCase:1,LowerCase:1,Digit:1,Special:1"
+    number_of_characteristics: 3
+    dictionaries: "common-passwords"
+    good_strength: 20
+  ip_source_header: "X-Forwarded-For"
+  session_timeout: 480
+  allow_custom_terms: false
+  samesite_cookie: "Lax"
+
+# =============================================================================
+# SMTP & RATE LIMITING
+# =============================================================================
+
+dataverse_smtp:
+  enabled: false  # TODO(pre-cutover): confirm UCLA SMTP relay host/auth before cutover
+  host: "localhost"
+  port: 25
+  system_email: "noreply@dataverse.ucla.edu"
+  support_email: "datascience@library.ucla.edu"
+  auth: false
+  starttls: false
+
+dataverse_rate_limiting:
+  enabled: true
+  default_capacity_tiers: "10000,20000"
+  capacity_by_tier_and_action:
+    - tier: 0
+      limitPerHour: 100
+      actions:
+        - "GetLatestPublishedDatasetVersionCommand"
+        - "GetPrivateUrlCommand"
+    - tier: 1
+      limitPerHour: 1000
+      actions:
+        - "GetLatestPublishedDatasetVersionCommand"
+
+# =============================================================================
+# BOT & BRUTE-FORCE DEFENSE (Fail2ban + Anubis >= 1.26.0)
+# =============================================================================
+
+fail2ban:
+  enabled: true
+  ignoreip: "127.0.0.1/8 ::1"
+  bantime: "1h"
+  findtime: "10m"
+  maxretry: 5
+  sshd_maxretry: 5
+
+anubis:
+  enabled: true
+  version: "1.29.1"
+  bind: "127.0.0.1:8923"
+  internal_port: 8008
+  target: "http://127.0.0.1:8008"
+  difficulty: 4
+  cookie_domain: "dataverse.ucla.edu"
+  webmaster_email: "datascience@library.ucla.edu"
+  og_passthrough: true

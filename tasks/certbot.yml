@@ -20,9 +20,27 @@
     path: /etc/letsencrypt/live/{{ servername }}/cert.pem
   register: letsencrypt_cert
 
+- name: Build certbot command arguments (supports optional InCommon ACME server + EAB)
+  ansible.builtin.set_fact:
+    certbot_argv: >-
+      {{
+        [
+          'certbot', '--apache', '--noninteractive', '--agree-tos',
+          '--email', letsencrypt.certbot.email,
+          '-d', servername, '--redirect'
+        ]
+        + (['--test-cert'] if (letsencrypt.certbot.test_cert | default(false) | bool) else [])
+        + (['--server', letsencrypt.certbot.acme_server] if (letsencrypt.certbot.acme_server | default('') | length > 0) else [])
+        + (['--eab-kid', letsencrypt.certbot.eab_kid] if (letsencrypt.certbot.eab_kid | default('') | length > 0) else [])
+        + (['--eab-hmac-key', letsencrypt.certbot.eab_hmac_key] if (letsencrypt.certbot.eab_hmac_key | default('') | length > 0) else [])
+      }}
+  no_log: "{{ (letsencrypt.certbot.eab_hmac_key | default('') | length > 0) | bool }}"
+
 - name: Generate certificate and configure Apache automatically
-  ansible.builtin.command: 'certbot --apache --noninteractive --agree-tos --email {{ letsencrypt.certbot.email }} -d {{ servername }} --redirect {{ "--test-cert" if letsencrypt.certbot.test_cert else "" }}'
+  ansible.builtin.command:
+    argv: "{{ certbot_argv }}"
   when: not letsencrypt_cert.stat.exists
+  no_log: "{{ (letsencrypt.certbot.eab_hmac_key | default('') | length > 0) | bool }}"
 
 - name: Automatically renew certs on rocky
   ansible.builtin.service:
