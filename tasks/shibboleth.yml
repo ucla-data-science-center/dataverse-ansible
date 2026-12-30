@@ -150,6 +150,36 @@
     - existing_auth_providers.status == 200
     - (existing_auth_providers.json.data | default([]) | selectattr('id', 'equalto', 'shib') | list | length) == 0
 
+- name: re-enable existing shibboleth authentication provider in dataverse
+  ansible.builtin.uri:
+    url: "{{ dataverse.api.location }}/admin/authenticationProviders/shib/enabled"
+    method: PUT
+    body: "true"
+    status_code: 200
+  when:
+    - existing_auth_providers.status == 200
+    - (existing_auth_providers.json.data | default([]) | selectattr('id', 'equalto', 'shib') | selectattr('enabled', 'equalto', false) | list | length) > 0
+
+- name: check current :DefaultAuthProvider setting
+  ansible.builtin.uri:
+    url: "{{ dataverse.api.location }}/admin/settings/:DefaultAuthProvider"
+    method: GET
+    return_content: true
+  register: shib_default_auth
+  failed_when: false
+  changed_when: false
+  when: existing_auth_providers.status == 200
+
+- name: set :DefaultAuthProvider to shib when Shibboleth is enabled
+  ansible.builtin.uri:
+    url: "{{ dataverse.api.location }}/admin/settings/:DefaultAuthProvider"
+    method: PUT
+    body: "shib"
+    status_code: 200
+  when:
+    - existing_auth_providers.status == 200
+    - shib_default_auth.status != 200 or (shib_default_auth.json.data.message | default('')) != 'shib'
+
 - name: enable apache shib module on Debian
   community.general.apache2_module:
     state: present

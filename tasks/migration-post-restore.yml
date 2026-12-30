@@ -71,3 +71,69 @@
 - name: Reapply custom metadata blocks after DB restore
   ansible.builtin.import_tasks: custom_metadata_blocks.yml
   when: dataverse.custom_metadata_blocks.enabled | default(false)
+
+# Restored 5.x prod DB dumps retain /usr/local/payara5/... in :MDCLogPath,
+# which causes SEVERE Make Data Count log errors under Payara 7.
+- name: Check current :MDCLogPath setting after DB restore
+  ansible.builtin.uri:
+    url: "{{ dataverse.api.location }}/admin/settings/:MDCLogPath"
+    method: GET
+    return_content: true
+  register: mdc_log_path_current
+  failed_when: false
+  changed_when: false
+
+- name: Update :MDCLogPath to current Payara log directory after DB restore
+  ansible.builtin.uri:
+    url: "{{ dataverse.api.location }}/admin/settings/:MDCLogPath"
+    method: PUT
+    body: "{{ payara_dir }}/glassfish/domains/domain1/logs"
+    status_code: 200
+  when:
+    - mdc_log_path_current.status == 200
+    - (mdc_log_path_current.json.data.message | default('')) != (payara_dir ~ '/glassfish/domains/domain1/logs')
+
+# Restored prod DB dumps enable the Shibboleth auth provider and set
+# :DefaultAuthProvider=shib. On non-Shibboleth envs (e.g., staging before
+# IAMUCLA registration), leaving them active breaks the login page with a
+# 404 on /Shibboleth.sso/DiscoFeed.
+- name: Reconcile Shibboleth auth provider when Shibboleth is disabled
+  when: not (shibboleth.enabled | default(false))
+  block:
+    - name: Check configured authentication providers after DB restore
+      ansible.builtin.uri:
+        url: "{{ dataverse.api.location }}/admin/authenticationProviders"
+        method: GET
+        return_content: true
+      register: post_restore_auth_providers
+      failed_when: false
+      changed_when: false
+
+    - name: Disable shib authentication provider when Shibboleth is disabled
+      ansible.builtin.uri:
+        url: "{{ dataverse.api.location }}/admin/authenticationProviders/shib/enabled"
+        method: PUT
+        body: "false"
+        status_code: 200
+      when:
+        - post_restore_auth_providers.status == 200
+        - (post_restore_auth_providers.json.data | default([]) | selectattr('id', 'equalto', 'shib') | selectattr('enabled', 'equalto', true) | list | length) > 0
+
+    - name: Check current :DefaultAuthProvider setting after DB restore
+      ansible.builtin.uri:
+        url: "{{ dataverse.api.location }}/admin/settings/:DefaultAuthProvider"
+        method: GET
+        return_content: true
+      register: post_restore_default_auth
+      failed_when: false
+      changed_when: false
+
+    - name: Reset :DefaultAuthProvider to builtin when Shibboleth is disabled
+      ansible.builtin.uri:
+        url: "{{ dataverse.api.location }}/admin/settings/:DefaultAuthProvider"
+        method: PUT
+        body: "builtin"
+        status_code: 200
+      when:
+        - post_restore_default_auth.status == 200
+        - (post_restore_default_auth.json.data.message | default('')) == 'shib'
