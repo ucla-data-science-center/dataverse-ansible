@@ -1,0 +1,20 @@
+---
+# Make one -D JVM option have exactly one value. Expects jvm_option.{name,value} and _jvm_options.
+- name: "current values of {{ jvm_option.name }}"
+  ansible.builtin.set_fact:
+    _jvm_current: "{{ _jvm_options.stdout_lines | select('match', '^-D' ~ (jvm_option.name | regex_escape) ~ '=') | list }}"
+    _jvm_wanted: "-D{{ jvm_option.name }}={{ jvm_option.value }}"
+
+- name: "remove other values of {{ jvm_option.name }}"
+  ansible.builtin.command:
+    argv: ["{{ payara_dir }}/bin/asadmin", "delete-jvm-options", "{{ item | replace(':', '\\:') }}"]
+  loop: "{{ _jvm_current | difference([_jvm_wanted]) }}"
+  changed_when: true
+  notify: enable and restart payara
+
+- name: "set {{ jvm_option.name }}"
+  ansible.builtin.command:
+    argv: ["{{ payara_dir }}/bin/asadmin", "create-jvm-options", "{{ _jvm_wanted | replace(':', '\\:') }}"]
+  when: _jvm_wanted not in _jvm_current
+  changed_when: true
+  notify: enable and restart payara
