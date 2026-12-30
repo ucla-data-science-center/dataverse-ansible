@@ -158,6 +158,7 @@
   when: dataverse_security is defined
   tags:
   - postinstall
+  - hardening
   - security
 
 - ansible.builtin.import_tasks: dataverse-smtp-ratelimiting.yml

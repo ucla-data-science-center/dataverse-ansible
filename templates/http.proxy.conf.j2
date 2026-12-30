@@ -95,6 +95,10 @@ Listen {{ apache.ssl.port }} https
   # Reject URL path matrix parameters (e.g. /api;x/admin) before any proxy/routing rule can be bypassed
   RewriteCond %{THE_REQUEST} \s[^\s?]*;
   RewriteRule ^ - [F,L]
+  # Extra blocking rules supplied by the deployment (apache_extra_rules)
+{% for rule in apache_extra_rules | default([]) %}
+  {{ rule }}
+{% endfor %}
   RewriteCond /var/www/html/maintenance.enable -f
   RewriteCond %{REQUEST_URI} !^/503\.html$
   RewriteRule ^ - [R=503,L]
@@ -131,8 +135,8 @@ Listen {{ apache.ssl.port }} https
 {% endif %}
 
 {% if apache.block.builtin_users == true %}
-  ProxyPassMatch ^/api/builtin-users !
-  RedirectMatch ^/api/builtin-users(.*) /
+  ProxyPassMatch ^/api/(v1/)?builtin-users !
+  RedirectMatch ^/api/(v1/)?builtin-users(.*) /
 {% endif %}
 
 {% if dataverse.previewers.on_same_server %}
@@ -242,6 +246,11 @@ Listen 127.0.0.1:{{ anubis.internal_port | default(8008) }}
   RewriteCond %{THE_REQUEST} \s[^\s?]*;
   RewriteRule ^ - [F,L]
 
+  # Extra blocking rules supplied by the deployment (apache_extra_rules)
+{% for rule in apache_extra_rules | default([]) %}
+  {{ rule }}
+{% endfor %}
+
 {% if apache.block.admin == true %}
   ProxyPassMatch ^/api/admin !
   RedirectMatch ^/api/admin(.*) /
@@ -257,8 +266,8 @@ Listen 127.0.0.1:{{ anubis.internal_port | default(8008) }}
   RedirectMatch ^/dvn/api/data-deposit(.*) /
 {% endif %}
 {% if apache.block.builtin_users == true %}
-  ProxyPassMatch ^/api/builtin-users !
-  RedirectMatch ^/api/builtin-users(.*) /
+  ProxyPassMatch ^/api/(v1/)?builtin-users !
+  RedirectMatch ^/api/(v1/)?builtin-users(.*) /
 {% endif %}
 
 {% if apache.use_ajp %}
