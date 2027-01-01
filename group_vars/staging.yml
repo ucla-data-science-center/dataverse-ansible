@@ -204,7 +204,8 @@ dataverse:
   banner:
     enabled: true
     dismissible_by_user: false
-    message: '<strong>Staging site — for testing only.</strong> Deposit research data at <a href="https://dataverse.ucla.edu">dataverse.ucla.edu</a>.'
+    # Change this when production reopens.
+    message: '<strong>Staging site, for testing only.</strong> Do not deposit here. UCLA Dataverse is temporarily unavailable. <a href="https://uclalibrary.atlassian.net/servicedesk/customer/portal/5">Ask us about depositing</a>.'
   language:
     enabled: true
     languages:

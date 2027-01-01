@@ -1,0 +1,92 @@
+{# Rendered by tasks/dataverse-gui.yml. Edit cards in files/homepage/features.yml. #}
+<div class="container" id="ucla-homepage">
+
+    <section class="uclaIntro" aria-labelledby="ucla-title">
+        <h1 id="ucla-title">Find and share UCLA research data</h1>
+        <p class="lead">Search datasets, code and research documentation from UCLA researchers and archival collections.
+            UCLA Dataverse supports discovery, citation and sharing through the UCLA Library.</p>
+        <div class="uclaSearch">
+            <label for="ucla-search-input">Search datasets, collections, and files</label>
+            <div class="input-group">
+                <input type="search" class="form-control" id="ucla-search-input" placeholder="Try a topic, author, or title">
+                <span class="input-group-btn">
+                    <button class="btn btn-primary" type="button" onclick="uclaSearch()">Search</button>
+                </span>
+            </div>
+            <p class="searchHelper">
+                <a href="/dataverse/ucla">Browse all data</a>
+                <a href="/search/advanced.xhtml?dataverseIdentifier=ucla">Advanced search</a>
+            </p>
+        </div>
+    </section>
+
+    <section aria-labelledby="ucla-explore">
+        <h2 id="ucla-explore">Explore UCLA research data</h2>
+        <ul class="uclaCards">
+{% for f in homepage_features %}
+            <li>
+                <h3><a href="/dataset.xhtml?persistentId=doi:{{ f.doi | e }}">{{ f.title | e }}</a></h3>
+                <p class="cardBy">{{ f.creators | e }}</p>
+                <p>{{ f.summary | e }}</p>
+{% if f.access is defined %}
+                <p class="cardAccess">{{ f.access | e }}</p>
+{% endif %}
+            </li>
+{% endfor %}
+        </ul>
+    </section>
+
+    <div class="uclaPanels">
+        <section aria-labelledby="ucla-deposit">
+            <h2 id="ucla-deposit">Deposit your data</h2>
+            <p>Publish your data with a DOI so others can find and cite it. Anyone with a UCLA login can create a
+                collection for a lab or project, or ask us to set one up.</p>
+            <p class="panelActions">
+                <a class="btn btn-primary" href="https://ucla-data-science-center.github.io/docs/docs/dataverse/getting-started.html#before-you-deposit">Prepare your deposit</a>
+                <a class="btn btn-default" href="/loginpage.xhtml">Log in</a>
+            </p>
+            <ul>
+                <li><a href="https://ucla-data-science-center.github.io/docs/docs/policies/ucla-dataverse-colldev.html">What you can deposit (collection policy)</a></li>
+                <li><a href="https://ucla-data-science-center.github.io/docs/docs/dataverse/getting-started.html#before-you-deposit">Before you share personal or restricted data</a></li>
+            </ul>
+        </section>
+        <section aria-labelledby="ucla-help">
+            <h2 id="ucla-help">Get help</h2>
+            <p>Ask about deposit, documentation, large files, restricted data, or a new collection.</p>
+            <p class="panelActions"><a class="btn btn-primary" href="https://uclalibrary.atlassian.net/servicedesk/customer/portal/5/group/13/create/46">Ask for help</a></p>
+            <ul>
+                <li><a href="https://ucla-data-science-center.github.io/docs/docs/dataverse/getting-started.html">Getting started with UCLA Dataverse</a></li>
+                <li><a href="https://ucla-data-science-center.github.io/docs/docs/dataverse/faq.html">Frequently asked questions</a></li>
+                <li><a href="https://guides.dataverse.org/en/6.13.1/user/">Dataverse User Guide (6.13.1)</a></li>
+                <li>Email <a href="mailto:datascience@library.ucla.edu">datascience@library.ucla.edu</a></li>
+            </ul>
+        </section>
+    </div>
+
+    <section class="uclaHistory" aria-labelledby="ucla-history">
+        <h2 id="ucla-history">A long history of sharing research data</h2>
+        <p>UCLA's data archive began in 1961, when political scientist Dwaine Marvick started the Political Behavior
+            Archive. The work continued through the Social Science Data Archive and the Library's Data Science Center.
+            UCLA Dataverse opened in 2018. Older archive studies appear in its search as records harvested from
+            Harvard Dataverse, where those files are held.</p>
+        <p><a href="https://ucla-data-science-center.github.io/ssda-dsc-history/history.html">Read the archive's history and the people behind it</a></p>
+    </section>
+
+</div>
+
+<script>
+function uclaSearch() {
+    var query = document.getElementById('ucla-search-input').value;
+    if (query) {
+        window.location.href = '/dataverse/ucla?q=' + encodeURIComponent(query);
+    } else {
+        window.location.href = '/dataverse/ucla';
+    }
+}
+
+document.getElementById('ucla-search-input').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') {
+        uclaSearch();
+    }
+});
+</script>

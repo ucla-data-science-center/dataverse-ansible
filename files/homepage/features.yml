@@ -1,0 +1,23 @@
+# Cards under "Explore UCLA research data" on the homepage. See README.md in this folder.
+# verified: date the title, authors and summary were checked against the DOI record.
+homepage_features:
+  - title: Global Atmospheric Rivers Database, Version 4
+    doi: 10.25346/S6/ZSW7UN
+    creators: Bin Guan
+    summary: A global database for studying atmospheric rivers, with a companion article in Scientific Data (2024).
+    verified: 2027-01-01
+  - title: Fault Displacement Hazard Initiative database
+    doi: 10.25346/S6/Y4F9LJ
+    creators: Alexandra Sarmiento, Danielle Madugo, Yousef Bozorgnia and others
+    summary: Earthquake surface ruptures and fault displacement measurements, provided as spreadsheets and map files.
+    verified: 2027-01-01
+  - title: COVID Prison Policy Index
+    doi: 10.25346/S6/B5GOLX
+    creators: Grace DiLaura, Sharon Dolovich and others
+    summary: Captured web pages in which prison agencies described their policy responses to COVID-19.
+    verified: 2027-01-01
+  - title: Nighttime temperature and rock abundance on the Moon
+    doi: 10.25346/S6/LFAVXU
+    creators: Tyler Powell
+    summary: Replication data with global maps derived from the Lunar Reconnaissance Orbiter's Diviner radiometer.
+    verified: 2027-01-01

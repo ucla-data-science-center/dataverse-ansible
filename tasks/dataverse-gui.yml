@@ -49,6 +49,20 @@
     mode: '0644'
     directory_mode: '0755'
 
+- name: Load the homepage cards
+  ansible.builtin.include_vars: '{{ playbook_dir }}/files/homepage/features.yml'
+
+- name: Render the homepage
+  ansible.builtin.template:
+    src: '{{ playbook_dir }}/templates/custom-homepage.html.j2'
+    dest: '{{ item }}/branding/custom-homepage.html'
+    owner: '{{ dataverse.payara.user }}'
+    group: '{{ dataverse.payara.group }}'
+    mode: '0644'
+  loop:
+    - '{{ branding_base_dir }}'
+    - '{{ gui_file_path }}'
+
 - name: Update branding file settings on server (persistent filesystem paths)
   uri:
     url: http://localhost:8080/api/admin/settings/:{{ item.setting }}
