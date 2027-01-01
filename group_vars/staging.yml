@@ -116,14 +116,14 @@ letsencrypt:
 # SOLR CONFIGURATION
 # =============================================================================
 
-dataverse_solr_version: 9.8.0
+dataverse_solr_version: 9.11.0
 dataverse_solr_core_name: collection1
 
 # =============================================================================
 # POSTGRESQL CONFIGURATION
 # =============================================================================
 
-dataverse_postgresql_version: 16
+dataverse_postgresql_version: 17
 dataverse_postgresql_user: dvnuser
 dataverse_postgresql_db: dvndb
 dataverse_postgresql_host: localhost
@@ -166,7 +166,7 @@ dataverse_payara_listen_address: 127.0.0.1  # Localhost only - Apache proxies
 # Ansible's default hash_behaviour is 'replace', not 'merge', so defining dataverse:
 # here will completely replace the dataverse dict from all.yml/defaults
 dataverse:
-  version: '6.11'
+  version: '6.13.1'
   adminpass: "{{ dataverse_adminpass }}"  # Reference the top-level variable
   allow_signups: true
   thumbnails: false
@@ -260,11 +260,12 @@ dataverse:
     urls:
       - https://github.com/IQSS/dataverse/files/3744336/codemeta.tsv.txt
       - https://raw.githubusercontent.com/ucla-data-science-center/dataverse-custom-metadata/8e1b070d081dda35b7ca79e53737a558294c040a/helada3.tsv
-      - https://raw.githubusercontent.com/IQSS/dataverse/v6.11/scripts/api/data/metadatablocks/geospatial.tsv
-      - https://raw.githubusercontent.com/IQSS/dataverse/v6.11/scripts/api/data/metadatablocks/social_science.tsv
-      - https://raw.githubusercontent.com/IQSS/dataverse/v6.11/scripts/api/data/metadatablocks/astrophysics.tsv
-      - https://raw.githubusercontent.com/IQSS/dataverse/v6.11/scripts/api/data/metadatablocks/biomedical.tsv
-      - https://raw.githubusercontent.com/IQSS/dataverse/v6.11/scripts/api/data/metadatablocks/journals.tsv
+      - https://raw.githubusercontent.com/IQSS/dataverse/v6.13.1/scripts/api/data/metadatablocks/citation.tsv
+      - https://raw.githubusercontent.com/IQSS/dataverse/v6.13.1/scripts/api/data/metadatablocks/biomedical.tsv
+      - https://raw.githubusercontent.com/IQSS/dataverse/v6.13.1/scripts/api/data/metadatablocks/geospatial.tsv
+      - https://raw.githubusercontent.com/IQSS/dataverse/v6.13.1/scripts/api/data/metadatablocks/social_science.tsv
+      - https://raw.githubusercontent.com/IQSS/dataverse/v6.13.1/scripts/api/data/metadatablocks/astrophysics.tsv
+      - https://raw.githubusercontent.com/IQSS/dataverse/v6.13.1/scripts/api/data/metadatablocks/journals.tsv
   unittests:
     enabled: false
     argument: '-DcompilerArgument=-Xlint:unchecked test -P all-unit-tests'
@@ -316,7 +317,7 @@ dataverse:
     user: solr
     version: "{{ dataverse_solr_version }}"
     listen: 127.0.0.1
-    checksum: sha256:9948dcf798c196b834c4cbb420d1ea5995479431669d266c33d46548b67e69e1
+    checksum: sha512:0cf320f15662b03844e2d3e983b2a50abab3e643d9aff53ed5a4481ef870776420c7bd8dfde377183d44304dcc589f6784ab020eb7c6675000f86fe32fff4057
   payara:
     user: dataverse
     group: dataverse
@@ -330,8 +331,9 @@ dataverse:
     request_timeout: 1800
     root: /usr/local
     dir: payara7
-    zipurl: https://nexus.payara.fish/repository/payara-community/fish/payara/distributions/payara/7.2026.2/payara-7.2026.2.zip
-    zipchecksum: sha256:3495d025450f2b4263f7fc91014bea89db9de907ad516b675d4f47b00e1ad4de
+    # Not 7.2026.6-.9: their EclipseLink cannot create tables on a new install (payara/Payara#8250).
+    zipurl: https://nexus.payara.fish/repository/payara-community/fish/payara/distributions/payara/7.2026.12/payara-7.2026.12.zip
+    zipchecksum: sha256:7f647549864e2cfdd53f5dc1b24073600801f14d02845059382ec616d1ce80aa
 
 # JVM options (adjust based on EC2 instance size)
 # Recommendation: Start with 25% of available RAM for Xmx
@@ -364,7 +366,7 @@ db:
   use_rds: true
   postgres:
     enabled: false  # CRITICAL: Do NOT install local PostgreSQL when using RDS
-    version: 16
+    version: 17
     user: postgres
     pass: "{{ dataverse_postgresql_password }}"
     name: dvndb
@@ -457,10 +459,7 @@ dataverse_security:
     number_of_characteristics: 3
     dictionaries: "common-passwords"
     good_strength: 20
-  ip_source_header: "X-Forwarded-For"
   session_timeout: 480
-  allow_custom_terms: false
-  samesite_cookie: "Lax"
 
 # =============================================================================
 # SMTP & RATE LIMITING

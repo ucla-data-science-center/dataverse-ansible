@@ -39,10 +39,11 @@
 - name: Persist dataverse.war outside /tmp/dvinstall if present
   ansible.builtin.import_tasks: persist-war.yml
 
-- name: Start Payara service so Flyway schema migrations run
+- name: Restart Payara service so Flyway schema migrations run
   ansible.builtin.systemd:
     name: payara
-    state: started
+    # restarted, not started: after a failed migration Payara is still running and would not retry.
+    state: restarted
 
 - name: Wait for Dataverse API after Payara startup (Flyway migrations)
   ansible.builtin.uri:
@@ -109,6 +110,22 @@
 
 - name: Reapply DB-stored Dataverse settings, branding, and metadata blocks
   ansible.builtin.import_tasks: migration-post-restore.yml
+
+# Solr and Payara must restart on the new schema and options before indexing starts.
+- name: Apply pending restarts before reindexing
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait for Dataverse API after restarts
+  ansible.builtin.uri:
+    url: "{{ dataverse.api.location }}/info/version"
+    status_code: 200
+  register: dv_restart_ready
+  retries: 30
+  delay: 10
+  until: dv_restart_ready.status == 200
+
+- name: Reset API tokens from the restored database
+  ansible.builtin.import_tasks: reset-api-tokens.yml
 
 - name: Clear Solr index, clear DB index timestamps, and start full reindex
   when: not (skip_reindex | default(false) | bool)

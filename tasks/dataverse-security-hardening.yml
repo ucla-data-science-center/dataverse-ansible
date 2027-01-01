@@ -63,6 +63,13 @@
   when: jvm_option.value | length > 0
 
 # Session Timeout
+- name: keep email addresses out of metadata exports
+  ansible.builtin.uri:
+    url: "http://localhost:8080/api/admin/settings/:ExcludeEmailFromExport"
+    method: PUT
+    body: "{{ _dv_security.exclude_email_from_export | string | lower }}"
+  when: _dv_security.exclude_email_from_export is defined
+
 - name: set session timeout
   ansible.builtin.uri:
     url: "http://localhost:8080/api/admin/settings/:LoginSessionTimeout"

@@ -124,8 +124,8 @@ Listen {{ apache.ssl.port }} https
 
 {% if apache.block.destroy == true %}
   # restrict destroy endpoint to localhost
-  ProxyPassMatch /api/datasets/[^/]*/destroy !
-  RedirectMatch ^/api/datasets/[^/]*/destroy(.*) /
+  ProxyPassMatch ^/api/(v1/)?datasets/[^/]*/destroy !
+  RedirectMatch ^/api/(v1/)?datasets/[^/]*/destroy(.*) /
 {% endif %}
 
 {% if apache.block.sword == true %}
@@ -258,8 +258,8 @@ Listen 127.0.0.1:{{ anubis.internal_port | default(8008) }}
   RedirectMatch ^/api/v1/admin(.*) /
 {% endif %}
 {% if apache.block.destroy == true %}
-  ProxyPassMatch /api/datasets/[^/]*/destroy !
-  RedirectMatch ^/api/datasets/[^/]*/destroy(.*) /
+  ProxyPassMatch ^/api/(v1/)?datasets/[^/]*/destroy !
+  RedirectMatch ^/api/(v1/)?datasets/[^/]*/destroy(.*) /
 {% endif %}
 {% if apache.block.sword == true %}
   ProxyPassMatch ^/dvn/api/data-deposit !

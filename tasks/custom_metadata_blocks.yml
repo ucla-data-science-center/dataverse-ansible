@@ -29,6 +29,8 @@
       Content-type: 'text/tab-separated-values'
     src: '{{ item.path }}'
     remote_src: yes
+    # The full citation block takes longer than the 30 second default.
+    timeout: 600
   loop: '{{ custom_metadata_block_list.files }}'
 
 - name: read current solr schema
@@ -39,7 +41,7 @@
 
 - name: "release case: get develop update-fields.sh from develop"
   ansible.builtin.get_url:
-    url: '{{ dataverse_raw_repo }}/develop/conf/solr/update-fields.sh'
+    url: "{{ dataverse_raw_repo }}/{{ 'v' ~ dataverse.version if dataverse.version is version('6.13', '>=') else 'develop' }}/conf/solr/update-fields.sh"
     dest: /tmp/dvinstall/update-fields.sh
     mode: 0755
   when: dataverse_branch == 'release'
