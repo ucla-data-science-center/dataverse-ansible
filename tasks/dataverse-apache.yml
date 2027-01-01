@@ -189,3 +189,7 @@
   shell: "sed -i '/<IfModule mod_ssl.c>/,/<\\/IfModule>/d' {{ apache_config_base_dir }}/conf/httpd.conf"
   when: ansible_os_family == "RedHat"
   notify: enable and restart apache
+
+# Reload now, so a later failure in the play cannot leave Apache on the old config.
+- name: apply the final Apache config
+  meta: flush_handlers
