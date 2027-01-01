@@ -71,6 +71,19 @@
   when: ansible_os_family == "RedHat"
 
 # Install GraphicsMagick for thumbnail generation on Rocky
+- name: read the Java version
+  ansible.builtin.command: java -version
+  register: java_version_out
+  changed_when: false
+  check_mode: false
+
+# Require a current patch level of Java 21.
+- name: require a patched Java 21
+  ansible.builtin.assert:
+    that: java_version_out.stderr | regex_search('version "([0-9._]+)"', '\\1') | first is version('21.0.13.1', '>=')
+    fail_msg: "Java is older than 21.0.13.1: update the java-21-openjdk packages."
+  when: java.version | string == '21'
+
 - name: Install GraphicsMagick for thumbnail generation
   dnf:
     name: GraphicsMagick

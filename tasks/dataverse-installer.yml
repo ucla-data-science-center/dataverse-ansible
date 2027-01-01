@@ -7,7 +7,7 @@
 # vanilla release case
 - name: download dataverse installer
   get_url:
-    url: https://github.com/IQSS/dataverse/releases/download/v{{ dataverse.version }}/dvinstall.zip
+    url: https://github.com/IQSS/dataverse/releases/download/v{{ dataverse.version }}/{{ 'dvinstall-' ~ dataverse.version ~ '.zip' if dataverse.version is version('6.13', '>=') else 'dvinstall.zip' }}
     dest: /tmp/dvinstall.zip
   when:
     - dataverse_branch == "release"
@@ -27,6 +27,15 @@
     dest: /tmp
   when: (dataverse_branch == "release")
     or (dataverse_installer_url is defined)
+
+# 6.13+ ships dataverse-<version>.war. The rest of the role expects dataverse.war, and
+# install.py refuses to run if it finds two war files, so rename instead of copying.
+- name: rename the versioned war file
+  ansible.builtin.command:
+    cmd: mv dataverse-{{ dataverse.version }}.war dataverse.war
+    chdir: /tmp/dvinstall
+    removes: /tmp/dvinstall/dataverse-{{ dataverse.version }}.war
+  when: dataverse_branch == "release"
 
 # build-a-branch case
 - name: "copy cloned scripts/installer dir to /tmp/dvinstall"

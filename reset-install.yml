@@ -1,0 +1,60 @@
+---
+# Undo an install on an existing server so that site.yml can install from nothing:
+# stop Payara, move its folder aside, empty dvndb on RDS. Destroys all data in dvndb.
+# A new server with a new RDS instance does not need this.
+# Run: make reset-install ENV=staging CONFIRM=staging
+- name: Reset a Dataverse install (never production)
+  hosts: all
+  gather_facts: true
+  vars:
+    payara_dir: "{{ dataverse.payara.root }}/{{ dataverse.payara.dir }}"
+  tasks:
+    - name: refuse production and unconfirmed runs
+      ansible.builtin.assert:
+        that:
+          - inventory_hostname != 'dataverse-prod'
+          - "'prod' not in db_host"
+          - confirm_reset | default('') == inventory_hostname | regex_replace('^dataverse-', '')
+        fail_msg: "Refusing. Pass CONFIRM=<environment name>. Production is never allowed."
+
+    - name: stop the Payara service
+      become: true
+      ansible.builtin.service:
+        name: payara
+        state: stopped
+      failed_when: false
+
+    - name: stop Java processes that the installer started outside systemd
+      become: true
+      ansible.builtin.command:
+        argv: [pkill, -u, "{{ dataverse.payara.user }}", java]
+      register: _pkill
+      changed_when: _pkill.rc == 0
+      failed_when: _pkill.rc > 1
+
+    - name: wait until no Java process is left
+      become: true
+      ansible.builtin.command:
+        argv: [pgrep, -u, "{{ dataverse.payara.user }}", java]
+      register: _pgrep
+      until: _pgrep.rc == 1
+      retries: 12
+      delay: 5
+      changed_when: false
+      failed_when: _pgrep.rc != 1
+
+    - name: move the Payara folder aside (kept, not deleted)
+      become: true
+      ansible.builtin.command:
+        argv: [mv, "{{ payara_dir }}", "{{ payara_dir }}.old-{{ ansible_date_time.iso8601_basic_short }}"]
+        removes: "{{ payara_dir }}"
+
+    - name: drop and create dvndb
+      no_log: true
+      environment:
+        PGPASSWORD: "{{ dataverse_postgresql_password }}"
+        PATH: "/usr/pgsql-{{ db.postgres.version }}/bin:/usr/bin"
+      ansible.builtin.command:
+        argv: [psql, -h, "{{ db_host }}", -U, "{{ db.postgres.user }}", -d, postgres, -v, ON_ERROR_STOP=1,
+               -c, "DROP DATABASE IF EXISTS dvndb WITH (FORCE)", -c, "CREATE DATABASE dvndb OWNER postgres"]
+      changed_when: true

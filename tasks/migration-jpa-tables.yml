@@ -241,6 +241,22 @@
         query: "DELETE FROM setting WHERE name = ':DoiProvider';"
       when: dataverse.doi.provider | default('') == 'FAKE'
 
+    # 6.12.1 deletes OAI records by joining this table. A real 6.12 install already has it,
+    # but a direct jump from 5.x reaches the Flyway script before JPA can create it.
+    - name: Create dataverse_locallyfairassignees table (required for V6.12.1.1)
+      community.postgresql.postgresql_query:
+        login_host: '{{ db.postgres.host | default("localhost") }}'
+        login_port: '{{ db.postgres.port | default(5432) }}'
+        login_user: '{{ db.postgres.user }}'
+        login_password: '{{ db.postgres.pass }}'
+        db: '{{ db.postgres.name }}'
+        query: |
+          CREATE TABLE IF NOT EXISTS dataverse_locallyfairassignees (
+              dataverse_id BIGINT REFERENCES dataverse(id),
+              assigneeidentifier VARCHAR(255)
+          );
+      when: dataverse.version is version('6.12', '>=')
+
     - name: Report migration table status
       ansible.builtin.debug:
         msg: |

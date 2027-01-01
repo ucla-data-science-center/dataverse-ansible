@@ -1,0 +1,11 @@
+---
+# A restored database brings its old API tokens. Start clean: owners create new ones after login.
+- name: Delete all API tokens
+  community.postgresql.postgresql_query:
+    login_host: '{{ db.postgres.host | default("localhost") }}'
+    login_port: '{{ db.postgres.port | default(5432) }}'
+    login_user: '{{ db.postgres.user }}'
+    login_password: '{{ db.postgres.pass }}'
+    db: '{{ db.postgres.name }}'
+    query: DELETE FROM apitoken
+  when: dataverse_reset_api_tokens | default(true) | bool
