@@ -201,6 +201,14 @@ dataverse:
         value: "UCLA Dataverse"
       - setting: NavbarSupportUrl
         value: "https://uclalibrary.atlassian.net/servicedesk/customer/portal/5/group/13/create/46"
+      - setting: NavbarAboutUrl
+        value: "https://ucla-data-science-center.github.io/ssda-dsc-history/history.html"
+      - setting: NavbarGuidesUrl
+        value: "https://ucla-data-science-center.github.io/docs/docs/dataverse/getting-started.html"
+      - setting: ApplicationPrivacyPolicyUrl
+        value: "https://www.ucla.edu/terms-of-use"
+      - setting: DatasetPublishPopupCustomText
+        value: "Publishing cannot be undone, and your DOI becomes public. Before you publish, check that your files contain no personal, confidential or restricted information, and that you have the right to share them."
   banner:
     enabled: true
     dismissible_by_user: false

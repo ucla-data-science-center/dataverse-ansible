@@ -5,6 +5,7 @@
 | Featured dataset cards | `features.yml` |
 | Headline, panels, history text | `templates/custom-homepage.html.j2` |
 | Colors and layout | `files/branding/custom-stylesheet.css` (homepage rules start with `#ucla-homepage`) |
+| Top bar links (About, User Guide, Support), privacy link, publish reminder | `dataverse.branding.otherSettings` in `group_vars/staging.yml` and `prod.yml` |
 | Staging notice | `dataverse.banner` in `group_vars/staging.yml` |
 
 `tasks/dataverse-gui.yml` renders the template into the branding folder on the server and sets
