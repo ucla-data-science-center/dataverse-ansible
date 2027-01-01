@@ -156,6 +156,15 @@
   register: letsencrypt_cert_check_post
   when: letsencrypt.enabled
 
+# A set_fact beats task vars, so the earlier "no certificate yet" answer has to be replaced, not overridden.
+- name: Render SSL now that a certificate exists (Post-Certbot)
+  set_fact:
+    use_ssl_in_template: true
+  when:
+    - apache.ssl.enabled
+    - letsencrypt.enabled
+    - letsencrypt_cert_check_post.stat.exists
+
 - name: Re-render unified http proxy config with SSL (Post-Certbot)
   template:
     src: http.proxy.conf.j2
@@ -163,14 +172,11 @@
     owner: root
     group: root
     mode: '0644'
-  vars:
-    use_ssl_in_template: true
   notify: enable and restart apache
-  when: 
-    - apache.ssl.enabled 
+  when:
+    - apache.ssl.enabled
     - letsencrypt.enabled
     - letsencrypt_cert_check_post.stat.exists
-    - not use_ssl_in_template
 
 - name: Remove Certbot generated SSL config (conflicts with Ansible managed config)
   file:
