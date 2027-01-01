@@ -133,3 +133,25 @@
         method: GET
         status_code: 200
       changed_when: true
+
+    # /admin/index returns at once and indexes in the background. There is no
+    # completion flag to poll here, so wait until the Solr document count is
+    # above zero and unchanged for 5 checks, one minute apart (90 minute limit).
+    - name: Wait for the Solr document count to stop changing
+      ansible.builtin.shell: |
+        set -o pipefail
+        last=-1; same=0
+        for i in $(seq 1 90); do
+          n=$(curl -sf 'http://localhost:8983/solr/collection1/select?q=*:*&rows=0&wt=json' \
+                | grep -o '"numFound":[0-9]*' | cut -d: -f2) || n=-1
+          if [ "$n" -gt 0 ] && [ "$n" = "$last" ]; then same=$((same + 1)); else same=0; fi
+          if [ "$same" -ge 5 ]; then echo "$n"; exit 0; fi
+          last=$n
+          sleep "${POLL_SECONDS:-60}"
+        done
+        echo "index did not settle; last count $last" >&2
+        exit 1
+      args:
+        executable: /bin/bash
+      register: solr_settled
+      changed_when: false
