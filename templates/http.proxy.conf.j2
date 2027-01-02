@@ -99,8 +99,10 @@ Listen {{ apache.ssl.port }} https
 {% for rule in apache_extra_rules | default([]) %}
   {{ rule }}
 {% endfor %}
+  # Certificate issue and renewal must still work during maintenance
   RewriteCond /var/www/html/maintenance.enable -f
   RewriteCond %{REQUEST_URI} !^/503\.html$
+  RewriteCond %{REQUEST_URI} !^/\.well-known/acme-challenge/
   RewriteRule ^ - [R=503,L]
 
   # allow munin

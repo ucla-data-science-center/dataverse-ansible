@@ -19,7 +19,9 @@
     mode: 0644
 
 - name: write cert
-  local_action: copy content={{ apache.ssl.pem.cert }} dest=/etc/pki/tls/certs/{{ apache_ssl_cert }}
+  copy:
+    content: "{{ apache.ssl.pem.cert }}"
+    dest: "/etc/pki/tls/certs/{{ apache_ssl_cert }}"
 
 - name: touch key
   file:
@@ -30,15 +32,20 @@
     mode: 0600
 
 - name: write key
-  local_action: copy content={{ apache.ssl.pem.key }} dest=/etc/pki/tls/private/{{ apache_ssl_key }}
+  copy:
+    content: "{{ apache.ssl.pem.key }}"
+    dest: "/etc/pki/tls/private/{{ apache_ssl_key }}"
+  no_log: true
 
 - name: touch intermediate
   file:
-    path: /etc/pki/tls/certs/{{ apache_ssl_interm }}'
+    path: '/etc/pki/tls/certs/{{ apache_ssl_interm }}'
     state: touch
     owner: root
     group: root
     mode: 0644
 
 - name: write intermediate
-  local_action: copy content={{ apache.ssl.pem.interm }} dest=/etc/pki/tls/certs/{{ apache_ssl_interm }}
+  copy:
+    content: "{{ apache.ssl.pem.interm }}"
+    dest: "/etc/pki/tls/certs/{{ apache_ssl_interm }}"
