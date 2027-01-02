@@ -216,308 +216,31 @@ a:focus {
     font-weight: 600;
 }
 
-#ucla-homepage .lead {
-    font-size: 18px;
-    color: #444444;
-    line-height: 1.6;
-    margin-bottom: 8px;
-}
-
-/* Inline links in body prose need a non-color cue (WCAG 1.4.1) */
-#ucla-homepage .lead a {
-    text-decoration: underline;
-}
-
-/* Welcome / Deposit / Help wells */
-.leadContent .customWell {
-    background-color: #FFFFFF !important;
-    background-image: none !important;
-    border: 1px solid #E5E5E5;
-    border-radius: 8px;
-    padding: 28px;
-    margin-bottom: 24px;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
-}
-
-#ucla-homepage .leadContent .customWell h2 {
-    margin-top: 0;
-    margin-bottom: 14px;
-    color: #003B5C;
-}
-
-.leadContent ol {
-    padding-left: 20px;
-    margin: 14px 0;
-}
-
-.leadContent ol li {
-    margin-bottom: 8px;
-    line-height: 1.5;
-}
-
-.leadContent .depositHint {
-    font-size: 14px;
-    color: #444444;
-    margin: 14px 0 18px;
-}
-
-.leadContent .depositActions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 0;
-}
-
-.leadContent .helpDesc {
-    color: #555555;
-    font-size: 14px;
-}
-
-/* Search section */
-.uclaSearch .searchContainer {
-    margin: 20px 0 28px;
-    padding: 28px 32px;
-    background: linear-gradient(135deg, #2774AE 0%, #003B5C 100%);
-    border-radius: 8px;
-}
-
-#ucla-homepage .uclaSearch h2 {
-    margin-top: 0;
-    margin-bottom: 8px;
-    color: #FFFFFF;
-    font-weight: 600;
-    font-size: 24px;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-}
-
-.uclaSearch .searchLabel {
-    display: block;
-    color: #FFFFFF;
-    font-size: 15px;
-    font-weight: 500;
-    margin-bottom: 10px;
-}
-
-.uclaSearch .searchActionRow {
-    display: flex;
-    align-items: stretch;
-    gap: 12px;
-    flex-wrap: wrap;
-}
-
-.uclaSearch .input-group {
-    display: flex;
-    flex: 1 1 360px;
-    min-width: 0;
-    width: auto;
-    max-width: 680px;
-}
-
-.uclaSearch .input-group-btn {
-    width: auto;
-    flex: 0 0 auto;
-}
-
-.uclaSearch .form-control {
-    flex: 1 1 auto;
-    min-width: 0;
-    width: 100%;
-    height: 48px;
-    font-size: 16px;
-    border: none;
-    border-radius: 4px 0 0 4px;
-}
-
-/* Darker placeholder for WCAG AA 4.5:1 contrast on white (#666 = 5.74:1) */
-#ucla-search-input::placeholder {
-    color: #666666;
-    opacity: 1;
-}
-
-.uclaSearch .form-control:focus {
-    outline: 2px solid #FFD100;
-    outline-offset: 1px;
-}
-
-#ucla-homepage .uclaSearch .input-group-btn .btn {
-    height: 48px;
-    padding: 0 24px;
-    font-size: 16px;
-    white-space: nowrap;
-    width: auto;
-    border-radius: 0 4px 4px 0;
-    background-color: #FFD100 !important;
-    background-image: none !important;
-    border-color: #FFD100 !important;
-    color: #003B5C !important;
-    font-weight: 600;
-    text-shadow: none !important;
-}
-
-#ucla-homepage .uclaSearch .input-group-btn .btn:hover,
-#ucla-homepage .uclaSearch .input-group-btn .btn:focus {
-    background-color: #E5BC00 !important;
-    background-image: none !important;
-    border-color: #E5BC00 !important;
-    color: #003B5C !important;
-    outline: 2px solid #FFFFFF;
-    outline-offset: 2px;
-}
-
-#ucla-homepage .uclaSearch .btn-ucla-browse {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 48px;
-    padding: 0 22px;
-    font-size: 16px;
-    font-weight: 600;
-    white-space: nowrap;
-    border-radius: 4px;
-    background-color: rgba(255, 255, 255, 0.12) !important;
-    background-image: none !important;
-    border: 2px solid #FFFFFF !important;
-    color: #FFFFFF !important;
-    text-shadow: none !important;
-    text-decoration: none;
-    transition: background-color 0.2s ease, color 0.2s ease;
-}
-
-#ucla-homepage .uclaSearch .btn-ucla-browse:hover,
-#ucla-homepage .uclaSearch .btn-ucla-browse:focus {
-    background-color: #FFFFFF !important;
-    color: #003B5C !important;
-    outline: 2px solid #FFD100;
-    outline-offset: 2px;
-}
-
-.uclaSearch .searchHelper {
-    margin: 12px 0 0;
-    color: #FFFFFF;
-    font-size: 14px;
-}
-
-.uclaSearch .searchHelper a {
-    color: #FFFFFF;
-    font-weight: 600;
-    text-decoration: underline;
-}
-
-.uclaSearch .searchHelper a:hover,
-.uclaSearch .searchHelper a:focus {
-    color: #FFFFFF;
-    outline: 2px solid #FFD100;
-    outline-offset: 2px;
-}
-
-/* Featured / Recently Added collections panels */
-.featuredDataverses {
-    margin-top: 28px;
-    margin-bottom: 24px;
-}
-
-.featuredDataverses .featuredHeader {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-bottom: 16px;
-}
-
-#ucla-homepage .featuredDataverses .featuredHeader h2 {
-    margin: 0 0 4px;
-}
-
-.featuredDataverses .featuredSubtitle {
-    margin: 0;
-    color: #555555;
-    font-size: 14px;
-}
-
-.featuredDataverses .featuredBrowseAll {
-    font-weight: 600;
-    text-decoration: underline;
-}
-
-.featuredDataverses .featuredGrid {
-    display: flex;
-    flex-wrap: wrap;
-    width: 100%;
-    clear: both;
-}
-
-.featuredDataverses .featuredCol {
-    display: flex;
-    margin-bottom: 24px;
-}
-
-.featuredDataverses .panel {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    margin-bottom: 0;
-    border: 1px solid #E5E5E5;
-    border-radius: 8px;
-    overflow: hidden;
-    transition: box-shadow 0.2s ease, transform 0.2s ease;
-}
-
-.featuredDataverses .panel:hover {
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-    transform: translateY(-2px);
-}
-
-#ucla-homepage .featuredDataverses .panel-default > .panel-heading {
-    background-color: #2774AE !important;
-    background-image: none !important;
-    border: none;
-    padding: 16px 20px;
-}
-
-.featuredDataverses .panel-title {
-    font-size: 18px;
-    font-weight: 600;
-}
-
-.featuredDataverses .panel-title a {
-    color: #FFFFFF;
-    text-decoration: none;
-}
-
-.featuredDataverses .panel-title a:hover {
-    text-decoration: underline;
-}
-
-.featuredDataverses .panel-title a:focus {
-    outline: 2px solid #FFD100;
-    outline-offset: 2px;
-    text-decoration: underline;
-}
-
-.featuredDataverses .panel-body {
-    flex: 1 1 auto;
-    padding: 20px;
-    min-height: 100px;
-    color: #444444;
-    line-height: 1.5;
-}
-
-/* Deposit banner */
-.depositBanner {
-    margin-top: 12px;
-    margin-bottom: 32px;
-}
-
-.depositBanner .alert-info {
-    background-color: #E8F4F8;
-    background-image: none !important;
-    border: 1px solid #2774AE;
-    border-left: 4px solid #2774AE;
-    border-radius: 4px;
-    color: #333333;
-    padding: 20px 24px;
-}
+#ucla-homepage .lead { color: #333333; font-size: 18px; max-width: 46em; margin-bottom: 16px; }
+#ucla-homepage section { margin-bottom: 32px; }
+#ucla-homepage h2 { margin: 0 0 12px; }
+#ucla-homepage .uclaSearch { background: #DAEBFE; border-radius: 8px; padding: 16px 20px; }
+#ucla-homepage .uclaSearch label { display: block; color: #003B5C; }
+#ucla-homepage .uclaSearch .form-control { height: 44px; font-size: 16px; }
+#ucla-homepage .uclaSearch .btn { height: 44px; padding: 0 24px; background: #005587; border-color: #005587; color: #FFFFFF; }
+#ucla-homepage .searchHelper { margin: 10px 0 0; }
+#ucla-homepage .searchHelper a { color: #003B5C; text-decoration: underline; margin-right: 20px; }
+#ucla-homepage .uclaCards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; list-style: none; padding: 0; margin: 0; }
+#ucla-homepage .uclaCards li { border: 1px solid #E5E5E5; border-top: 4px solid #2774AE; border-radius: 6px; padding: 16px; }
+#ucla-homepage .uclaCards h3 { font-size: 17px; line-height: 1.35; margin: 0 0 8px; }
+#ucla-homepage .uclaCards a { color: #005587; text-decoration: underline; }
+#ucla-homepage .uclaCards .cardBy { color: #555555; font-size: 13px; }
+#ucla-homepage .uclaCards .cardAccess { font-weight: 600; }
+#ucla-homepage .uclaPanels { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+#ucla-homepage .uclaPanels section { background: #F5F5F5; border-radius: 8px; padding: 20px; }
+#ucla-homepage .uclaPanels a:not(.btn) { color: #005587; text-decoration: underline; }
+#ucla-homepage .uclaPanels ul { padding-left: 18px; margin: 0; }
+#ucla-homepage .uclaPanels li { margin-bottom: 6px; }
+#ucla-homepage .panelActions .btn { margin: 0 8px 8px 0; }
+#ucla-homepage .panelActions .btn-primary { background: #005587; border-color: #005587; color: #FFFFFF; }
+#ucla-homepage .uclaHistory { border-left: 4px solid #FFD100; padding-left: 16px; max-width: 52em; }
+#ucla-homepage .uclaHistory a { color: #005587; text-decoration: underline; }
+#ucla-homepage a:focus, #ucla-homepage .btn:focus, #ucla-homepage input:focus { outline: 3px solid #003B5C; outline-offset: 2px; }
 
 #ucla-homepage .depositBanner .alert-info h2 {
     color: #003B5C;
@@ -669,22 +392,5 @@ footer#dvfooter {
 
     #ucla-homepage h2 {
         font-size: 20px;
-    }
-
-    .uclaSearch .searchContainer {
-        padding: 20px;
-    }
-
-    .uclaSearch .input-group {
-        flex-basis: 100%;
-        max-width: 100%;
-    }
-
-    #ucla-homepage .uclaSearch .btn-ucla-browse {
-        width: 100%;
-    }
-
-    .featuredDataverses .panel-body {
-        min-height: auto;
     }
 }
